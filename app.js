@@ -73,6 +73,12 @@ const I = {
   refresh: '<svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>',
   minus: '<svg viewBox="0 0 24 24"><path d="M19 13H5v-2h14v2z"/></svg>',
   many: '<svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9h-4v4h-2v-4H9V9h4V5h2v4h4v2z"/></svg>',
+  menu: '<svg viewBox="0 0 24 24"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>',
+  pen: '<svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>',
+  left: '<svg viewBox="0 0 24 24"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>',
+  right: '<svg viewBox="0 0 24 24"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>',
+  image: '<svg viewBox="0 0 24 24"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>',
+  pdf: '<svg viewBox="0 0 24 24"><path d="M20 2H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm-8.5 7.5c0 .83-.67 1.5-1.5 1.5H9v2H7.5V7H10c.83 0 1.5.67 1.5 1.5v1zm5 2c0 .83-.67 1.5-1.5 1.5h-2.5V7H15c.83 0 1.5.67 1.5 1.5v3zm4-3H19v1h1.5V11H19v2h-1.5V7h3v1.5zM9 9.5h1v-1H9v1zM4 6H2v14a2 2 0 0 0 2 2h14v-2H4V6zm10 5.5h1v-3h-1v3z"/></svg>',
   more: '<svg viewBox="0 0 24 24"><path d="M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>',
   people: '<svg viewBox="0 0 24 24"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13zm8 0c-.29 0-.62.02-.97.05A4.22 4.22 0 0 1 17 16.5V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>',
   edit: '<svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>',
@@ -147,15 +153,40 @@ let leavePresence = null;
 // ------------------------------------------------------------- üst çubuk
 const syncBarHeight = () => document.documentElement.style.setProperty("--bar-h", $("#bar").offsetHeight + "px");
 window.addEventListener("resize", syncBarHeight);
-function setBar(title, { back = null, actions = "" } = {}) {
+const BACK_ICON = '<svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>';
+function setBar(title, { back = null, actions = "", menu = null } = {}) {
   $("#bar").hidden = false;
+  $("#bar").classList.toggle("centered", !!menu);
   requestAnimationFrame(syncBarHeight);
   $("#title").textContent = title;
   const b = $("#back");
-  b.hidden = !back;
-  b.onclick = back;
+  b.hidden = !back && !menu;
+  b.innerHTML = menu ? I.menu : BACK_ICON;
+  b.setAttribute("aria-label", menu ? "Menü" : "Geri");
+  b.onclick = menu ? () => openNav(menu) : back;
   $("#actions").innerHTML = actions;
 }
+
+/** ☰ menü: soldan açılan panel (Gruplarım, Yazı Takibi, Ayarlar). */
+function openNav(current) {
+  closeNav();
+  const items = [["groups", I.people, "Gruplarım", "#/"], ["yazi", I.pen, "Yazı Takibi", "#/yazi"], ["settings", I.gear, "Ayarlar", "#/settings"]];
+  const el = document.createElement("div");
+  el.id = "nav";
+  el.innerHTML = `<div class="nav-panel"><div class="nav-head"><img src="icons/hayrat_logo.png" alt="">
+      <div class="nav-name">${esc(store.name || "Hayrat Dua")}</div><div class="nav-user">${username() ? "@" + esc(username()) : ""}</div></div>
+    <div class="nav-items">${items.map(([k, ic, t]) => `<button class="nav-item ${k === current ? "on" : ""}" data-k="${k}">${ic}<span>${t}</span></button>`).join("")}</div>
+    <div class="nav-ver">Hayrat Dua · web sürümü 1.1</div></div>`;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add("open"));
+  el.onclick = e => { if (e.target === el) closeNav(); };
+  el.querySelectorAll(".nav-item").forEach(b => (b.onclick = () => {
+    const it = items.find(x => x[0] === b.dataset.k);
+    closeNav();
+    if (b.dataset.k !== current) go(it[3]);
+  }));
+}
+function closeNav() { const n = document.getElementById("nav"); if (n) n.remove(); }
 
 // ------------------------------------------------------------- yönlendirme
 function go(hash) { location.hash = hash; }
@@ -163,6 +194,7 @@ window.addEventListener("hashchange", route);
 function route() {
   clearSubs();
   closeSheet();
+  closeNav();
   const user = auth.currentUser;
   if (!user || user.isAnonymous) return loginPage();
   if (!store.name) {   // başka cihazda giriş: adı profilden al
@@ -174,6 +206,7 @@ function route() {
   if (p[0] === "g" && p[1] && p[2] === "d" && p[3]) return counterPage(p[1], p[3]);
   if (p[0] === "g" && p[1]) return duasPage(p[1]);
   if (p[0] === "settings") return settingsPage();
+  if (p[0] === "yazi") return yaziPage();
   return groupsPage();
 }
 
@@ -211,8 +244,7 @@ async function renameEverywhere() {
 
 // ============================================================= GRUPLARIM
 function groupsPage() {
-  setBar("Hayrat Dua", { actions: `<button class="icon-btn" id="gear" aria-label="Ayarlar">${I.gear}</button>` });
-  $("#gear").onclick = () => go("#/settings");
+  setBar("Hayrat Dua", { menu: "groups" });
   const groups = {};
   const draw = () => {
     const list = Object.values(groups).sort((a, b) => a.name.localeCompare(b.name, "tr"));
@@ -246,20 +278,31 @@ function groupsPage() {
 }
 
 function greetCard() {
-  // Pastel süsleme: kemer, sekiz köşeli yıldızlar, çift çerçeve
-  const star = (x, y, R, r, fill, op = 1) => { let p = ""; for (let i = 0; i < 16; i++) { const a = (-90 + i * 22.5) * Math.PI / 180, rr = i % 2 ? r : R; p += (i ? "L" : "M") + (x + rr * Math.cos(a)).toFixed(1) + "," + (y + rr * Math.sin(a)).toFixed(1); } return `<path d="${p}Z" fill="${fill}" opacity="${op}"/>`; };
-  const soft = "var(--soft)";
-  return `<div class="greet"><svg class="orn" viewBox="0 0 360 150" preserveAspectRatio="none">
-    <defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--soft)"/><stop offset=".55" stop-color="#FBF3E4"/><stop offset="1" stop-color="#F7E6E8"/></linearGradient></defs>
-    <rect width="360" height="150" rx="26" fill="url(#gg)"/>
-    <rect x="7" y="7" width="346" height="136" rx="20" fill="none" stroke="#D9B26A" stroke-opacity=".6" stroke-width="1.4"/>
-    <rect x="11" y="11" width="338" height="128" rx="16" fill="none" stroke="var(--primary)" stroke-opacity=".18"/>
-    <path d="M68 132V68C68 40 140 30 180 20C220 30 292 40 292 68V132" fill="#fff" fill-opacity=".45" stroke="#D9B26A" stroke-width="1.6"/>
-    ${star(180, 19, 5, 2.4, "#D9B26A")}
-    ${star(36, 78, 22, 12, soft)}${star(324, 78, 22, 12, soft)}
-    <circle cx="36" cy="78" r="7.5" fill="#F3D9DC"/><circle cx="324" cy="78" r="7.5" fill="#F3D9DC"/>
-    <circle cx="36" cy="78" r="3.2" fill="#D9B26A"/><circle cx="324" cy="78" r="3.2" fill="#D9B26A"/>
-    ${star(22, 22, 6, 3, "#D9B26A", .7)}${star(338, 22, 6, 3, "#D9B26A", .7)}${star(22, 128, 6, 3, "#D9B26A", .7)}${star(338, 128, 6, 3, "#D9B26A", .7)}
+  // Simetrik süsleme: pastel zemin + Selçuklu yıldızı filigranı, ortada şemse, uçlarda altın yıldızlar
+  const W = 360, H = 150, cx = 180, cy = 75, G = "#C9A35A";
+  const sq = (x, y, R, rot) => { let p = ""; for (let i = 0; i < 4; i++) { const a = (rot + 45 + i * 90) * Math.PI / 180; p += (i ? "L" : "M") + (x + R * Math.cos(a)).toFixed(1) + "," + (y + R * Math.sin(a)).toFixed(1); } return p + "Z"; };
+  const sel = (x, y, R) => sq(x, y, R, 0) + sq(x, y, R, 45);
+  const star = (x, y, R, r) => { let p = ""; for (let i = 0; i < 16; i++) { const a = (-90 + i * 22.5) * Math.PI / 180, rr = i % 2 ? r : R; p += (i ? "L" : "M") + (x + rr * Math.cos(a)).toFixed(1) + "," + (y + rr * Math.sin(a)).toFixed(1); } return p + "Z"; };
+  const cart = (hw, hh) => `M${cx - hw},${cy} C${cx - hw * .7},${cy - hh * .15} ${cx - hw * .55},${cy - hh} ${cx},${cy - hh} C${cx + hw * .55},${cy - hh} ${cx + hw * .7},${cy - hh * .15} ${cx + hw},${cy} C${cx + hw * .7},${cy + hh * .15} ${cx + hw * .55},${cy + hh} ${cx},${cy + hh} C${cx - hw * .55},${cy + hh} ${cx - hw * .7},${cy + hh * .15} ${cx - hw},${cy}Z`;
+  let pat = "";
+  const st = 34;
+  for (let j = -2; j <= 2; j++) for (let i = -7; i <= 7; i++) pat += sel(cx + i * st + (j % 2 ? st / 2 : 0), cy + j * st * .86, st * .4);
+  const hw = W * .36, hh = H * .34, sr = H * .17;
+  const gs = x => `<path d="${sq(x, cy, sr, 0)}${sq(x, cy, sr, 45)}" fill="var(--soft)"/><path d="${sel(x, cy, sr)}" fill="none" stroke="${G}" stroke-width="1.5" stroke-opacity=".86"/>
+    <path d="${sel(x, cy, sr * .52)}" fill="none" stroke="${G}" stroke-opacity=".55"/><circle cx="${x}" cy="${cy}" r="${sr * .13}" fill="${G}"/>`;
+  return `<div class="greet"><svg class="orn" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    <defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="var(--soft)"/><stop offset=".3" stop-color="#FBF4E6"/><stop offset=".5" stop-color="#F6E4E6"/><stop offset=".7" stop-color="#FBF4E6"/><stop offset="1" stop-color="var(--soft)"/></linearGradient>
+      <radialGradient id="gl"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <clipPath id="gc"><rect width="${W}" height="${H}" rx="26"/></clipPath></defs>
+    <g clip-path="url(#gc)"><rect width="${W}" height="${H}" fill="url(#gg)"/><ellipse cx="${cx}" cy="${cy}" rx="170" ry="110" fill="url(#gl)"/>
+      <path d="${pat}" fill="none" stroke="var(--primary)" stroke-opacity=".09" stroke-width="1"/></g>
+    <rect x="7" y="7" width="${W - 14}" height="${H - 14}" rx="20" fill="none" stroke="${G}" stroke-opacity=".66" stroke-width="1.4"/>
+    <rect x="11" y="11" width="${W - 22}" height="${H - 22}" rx="16" fill="none" stroke="var(--primary)" stroke-opacity=".18"/>
+    <path d="${cart(hw, hh)}" fill="#fff" fill-opacity=".66" stroke="${G}" stroke-width="1.6" stroke-opacity=".86"/>
+    <path d="${cart(hw - 6, hh - 5)}" fill="none" stroke="${G}" stroke-opacity=".47"/>
+    ${gs(cx - hw - sr * .55)}${gs(cx + hw + sr * .55)}
+    <path d="${star(cx, cy - hh - 4, 5, 2.4)}${star(cx, cy + hh + 4, 5, 2.4)}" fill="${G}"/>
+    <path d="${star(22, 22, 6, 3)}${star(W - 22, 22, 6, 3)}${star(22, H - 22, 6, 3)}${star(W - 22, H - 22, 6, 3)}" fill="${G}" fill-opacity=".66"/>
   </svg><div class="ar">السلام عليكم</div></div>`;
 }
 
@@ -334,7 +377,7 @@ function duasPage(gid) {
   const draw = () => {
     const total = duas.reduce((a, d) => a + d.rounds * d.target + d.count, 0);
     const on = Object.values(online).reduce((a, b) => a + b, 0);
-    view.innerHTML = `<div class="hero">
+    view.innerHTML = `<div class="hero motif">
         <div class="label">GRUBUN TOPLAM OKUMASI</div><div class="big">${fmt(total)}</div>
         <div class="glass"><div><b>${duas.length}</b><span>DUA</span></div><div><b>${members}</b><span>ÜYE</span></div><div><b>${on}</b><span>OKUYOR</span></div></div>
         <div class="invite"><div class="grow">${info.code ? "Davet kodu&nbsp; " + esc(info.code) : ""}</div><button class="btn-white" id="inv">Davet et</button></div>
@@ -469,17 +512,10 @@ function miniRing(frac, done) {
 }
 function chip(text, color) { return `<span class="chip" style="color:${color};background:color-mix(in srgb, ${color} 11%, transparent)">${esc(text)}</span>`; }
 
-function duaCard(d, n) {
-  const frac = d.target ? Math.min(1, d.count / d.target) : 0, done = reached(d), dl = daysLeft(d);
-  const chips = [];
-  if (n > 0) chips.push(chip(`● ${n} okuyor`, "var(--online)"));
-  if (done) chips.push(chip("Hedefe ulaşıldı", "var(--gold)"));
-  if (d.rounds > 0) chips.push(chip(`${d.rounds} tur`, "var(--primary)"));
-  if (dl !== null && !done) chips.push(chip(dl < 0 ? "Süre doldu" : `⏳ ${dl} gün`, "var(--muted)"));
-  return `<div class="card tap row" data-d="${d.id}">${miniRing(frac, done)}
-    <div class="grow"><div class="name">${esc(d.name)}</div><div class="sub">${fmt(d.count)} / ${fmt(d.target)}</div>
-    ${d.intent ? `<div class="sub" style="font-style:italic">“${esc(d.intent)}”</div>` : ""}
-    ${chips.length ? `<div class="chips">${chips.join("")}</div>` : ""}</div>${I.chev}</div>`;
+function duaCard(d) {
+  const frac = d.target ? Math.min(1, d.count / d.target) : 0, done = reached(d);
+  return `<div class="card tap row dua-row" data-d="${d.id}">${miniRing(frac, done)}
+    <div class="grow"><div class="name">${esc(d.name)}</div><div class="sub">${fmt(d.count)} / ${fmt(d.target)}</div></div>${I.chev}</div>`;
 }
 
 function duaForm(gid) {
@@ -534,9 +570,9 @@ function counterPage(gid, id) {
         <div id="clist" style="margin-top:6px"></div></div>
     </div>
     <div class="c-bottom">
-      <div class="session"><span class="l">Bu oturumda</span><span class="n" id="sess">0</span><button id="sreset">${I.refresh}Sıfırla</button></div>
-      <button class="okudum" id="ok">OKUDUM<small>+1</small></button>
+      <button class="okudum" id="ok">OKUDUM</button>
       <div class="two"><button class="tonal" id="undo">${I.minus}Azalt</button><button class="tonal" id="bulk">${I.many}Toplu ekle</button></div>
+      <div class="session"><span class="l">Bu oturumda</span><span class="n" id="sess">0</span><button id="sreset">${I.refresh}Sıfırla</button></div>
     </div></div>`;
 
   const drawSession = () => ($("#sess").textContent = fmt(store.session(gid, id)));
@@ -708,6 +744,128 @@ function counterPage(gid, id) {
   leavePresence = () => { remove(me); document.removeEventListener("visibilitychange", onVis); };
 }
 
+
+// ============================================================= YAZI TAKİBİ (kişisel)
+// Kayıt: users/{uid}/yazi/{yyyyMM}/{dd} = true — Android ile aynı yer.
+const TR_MONTHS = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+function yaziPage() {
+  setBar("Yazı Takibi", { back: () => go("#/") });
+  const now = new Date();
+  let y = now.getFullYear(), m = now.getMonth(), written = new Set(), unsub = null;
+  const key = () => `${y}${String(m + 1).padStart(2, "0")}`;
+  const dim = () => new Date(y, m + 1, 0).getDate();
+  const sameMonth = () => y === now.getFullYear() && m === now.getMonth();
+  const today = () => (sameMonth() ? now.getDate() : -1);
+  const isFuture = d => (sameMonth() ? d > now.getDate() : new Date(y, m, 1) > now);
+  const countable = () => (sameMonth() ? now.getDate() : new Date(y, m, 1) < now ? dim() : 0);
+  const best = () => { let b = 0, c = 0; for (let d = 1; d <= dim(); d++) { if (written.has(d)) { c++; b = Math.max(b, c); } else c = 0; } return b; };
+  const streakEnding = e => { let n = 0; while (e >= 1 && written.has(e)) { n++; e--; } return n; };
+  const current = () => { if (!sameMonth()) return streakEnding(dim()); let d = now.getDate(); if (!written.has(d)) d--; return streakEnding(d); };
+  const title = () => `${TR_MONTHS[m]} ${y}`;
+
+  const draw = () => {
+    const n = written.size, c = countable();
+    const offset = (new Date(y, m, 1).getDay() + 6) % 7;
+    let cells = "";
+    for (let i = 0; i < offset; i++) cells += `<div></div>`;
+    for (let d = 1; d <= dim(); d++) {
+      const done = written.has(d), fut = isFuture(d);
+      cells += `<button class="day ${done ? "done" : ""} ${d === today() && !done ? "today" : ""}" ${fut ? "disabled" : ""} data-d="${d}">
+        <span>${done ? "✓" : d}</span>${done ? `<small>${d}</small>` : ""}</button>`;
+    }
+    const todayDone = sameMonth() && written.has(now.getDate());
+    view.innerHTML = `<div class="yazi">
+      <div class="hero motif"><div class="mnav"><button class="icon-btn" id="pm">${I.left}</button><b>${title()}</b><button class="icon-btn" id="nm">${I.right}</button></div>
+</div>
+      <div class="card cal"><div class="wd">${["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"].map(x => `<span>${x}</span>`).join("")}</div>
+        <div class="days">${cells}</div><p class="sub" style="text-align:center;margin:8px 0 2px">Bir güne dokunarak yazdım / yazmadım olarak işaretleyin</p></div>
+      <div class="quote"><img src="icons/yazi_alinti.png" alt="Risale-i Nur'u yazmanın ehemmiyeti hakkında Osmanlıca alıntı"></div>
+      <div style="height:90px"></div>
+      <button class="fab" id="sr">${I.share}Raporu paylaş</button></div>`;
+    $("#pm").onclick = () => { m--; if (m < 0) { m = 11; y--; } load(); };
+    $("#nm").onclick = () => { m++; if (m > 11) { m = 0; y++; } load(); };
+    view.querySelectorAll(".day:not([disabled])").forEach(b => (b.onclick = () => toggle(+b.dataset.d)));
+    $("#sr").onclick = shareSheet;
+  };
+  function setDay(d, on) {
+    on ? written.add(d) : written.delete(d);
+    draw();
+    set(ref(db, `users/${uid}/yazi/${key()}/${String(d).padStart(2, "0")}`), on ? true : null).catch(e => toast("Kaydedilemedi: " + e.message, true));
+  }
+  function toggle(d) {
+    const on = !written.has(d);
+    setDay(d, on);
+    toast(`${d} ${TR_MONTHS[m]}: ${on ? "yazdım olarak işaretlendi" : "işaret kaldırıldı"}`);
+  }
+  function load() {
+    unsub?.(); written = new Set(); draw();
+    unsub = onValue(ref(db, `users/${uid}/yazi/${key()}`), s => {
+      written = new Set(); s.forEach(c => { if (c.val() === true) written.add(+c.key); }); draw();
+    });
+  }
+  subs.push(() => unsub?.());
+  load();
+
+  // ---------- rapor
+  function shareSheet() {
+    menuSheet(`<h2>Raporu paylaş</h2><p class="s">${title()} raporu nasıl paylaşılsın?</p>`, [
+      { icon: I.image, title: "Görsel olarak", desc: "Takvim ve özet tek bir resim olarak gider.", run: () => share(false) },
+      { icon: I.pdf, title: "PDF olarak", desc: "Yazdırmaya uygun belge olarak gider.", run: () => share(true) },
+    ]);
+  }
+  async function share(pdf) {
+    const W = 1080, H = 1320, cv = document.createElement("canvas");
+    cv.width = W; cv.height = H;
+    const c = cv.getContext("2d"), css = getComputedStyle(document.documentElement);
+    const primary = css.getPropertyValue("--primary").trim(), dark = css.getPropertyValue("--dark").trim(), soft = css.getPropertyValue("--soft").trim();
+    const rr = (x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
+    c.fillStyle = "#FBFAF7"; c.fillRect(0, 0, W, H);
+    const g = c.createLinearGradient(48, 48, W - 48, 470); g.addColorStop(0, primary); g.addColorStop(1, dark);
+    c.fillStyle = g; rr(48, 48, W - 96, 422, 48); c.fill();
+    const logo = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = "icons/hayrat_logo.png"; });
+    if (logo) { c.fillStyle = "#fff"; c.beginPath(); c.arc(W - 158, 158, 70, 0, 7); c.fill(); c.drawImage(logo, W - 218, 98, 120, 120); }
+    c.fillStyle = "rgba(255,255,255,.75)"; c.font = "bold 30px sans-serif"; c.letterSpacing = "4px"; c.fillText("OSMANLICA YAZI TAKİBİ", 96, 130);
+    c.letterSpacing = "0px"; c.fillStyle = "#fff"; c.font = "bold 54px sans-serif"; c.fillText(store.name || "Hayrat Dua", 96, 206);
+    c.fillStyle = "rgba(255,255,255,.86)"; c.font = "500 38px sans-serif"; c.fillText(title(), 96, 262);
+    c.fillStyle = "#fff"; c.font = "500 120px sans-serif"; const nTxt = String(written.size); c.fillText(nTxt, 92, 400);
+    const nw = c.measureText(nTxt).width; c.font = "38px sans-serif"; c.fillStyle = "rgba(255,255,255,.82)"; c.fillText(`/ ${dim()} gün yazıldı`, 110 + nw, 392);
+    c.fillStyle = "rgba(255,255,255,.25)"; rr(96, 424, W - 192, 16, 8); c.fill();
+    c.fillStyle = "#fff"; rr(96, 424, (W - 192) * written.size / dim(), 16, 8); c.fill();
+    c.fillStyle = "#fff"; rr(48, 510, W - 96, 720, 44); c.fill(); c.strokeStyle = "#E3E7E4"; c.lineWidth = 3; c.stroke();
+    const colW = (W - 96 - 60) / 7, x0 = 78; c.textAlign = "center";
+    c.fillStyle = "#6B746E"; c.font = "bold 30px sans-serif";
+    ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"].forEach((t, i) => c.fillText(t, x0 + colW * i + colW / 2, 580));
+    const off = (new Date(y, m, 1).getDay() + 6) % 7;
+    for (let d = 1; d <= dim(); d++) {
+      const i = off + d - 1, cx = x0 + colW * (i % 7) + colW / 2, cy = 610 + 100 * Math.floor(i / 7) + 50;
+      c.beginPath(); c.arc(cx, cy, 40, 0, 7);
+      if (written.has(d)) { c.fillStyle = primary; c.fill(); c.fillStyle = "#fff"; c.font = "bold 40px sans-serif"; c.fillText("✓", cx, cy + 14); }
+      else { c.fillStyle = soft; c.fill(); c.fillStyle = "#1F2A24"; c.font = "32px sans-serif"; c.fillText(d, cx, cy + 11); }
+    }
+    c.fillStyle = "#6B746E"; c.font = "26px sans-serif"; c.fillText("Hayrat Dua uygulaması ile hazırlandı", W / 2, H - 40);
+
+    const base = `yazi-takibi-${key()}`, text = `${title()} Osmanlıca yazı takibi: ${written.size} gün yazıldı.`;
+    let file;
+    if (pdf) {
+      if (!window.jspdf) await new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+        .catch(() => toast("PDF hazırlanamadı (internet?)", true));
+      if (!window.jspdf) return;
+      const doc = new window.jspdf.jsPDF({ unit: "pt", format: "a4" }), pw = 595, ph = 842, sc = Math.min(pw / W, ph / H);
+      doc.addImage(cv.toDataURL("image/jpeg", 0.92), "JPEG", (pw - W * sc) / 2, (ph - H * sc) / 2, W * sc, H * sc);
+      file = new File([doc.output("blob")], base + ".pdf", { type: "application/pdf" });
+    } else {
+      const blob = await new Promise(r => cv.toBlob(r, "image/png"));
+      file = new File([blob], base + ".png", { type: "image/png" });
+    }
+    // Telefonun paylaşım menüsü (WhatsApp vb.); desteklenmezse dosyayı indir
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], text }); return; } catch (e) { if (e.name === "AbortError") return; }
+    }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+    toast("Rapor indirildi; WhatsApp'tan ekleyerek gönderebilirsiniz");
+  }
+}
+
 // ============================================================= AYARLAR
 function settingsPage() {
   setBar("Ayarlar", { back: () => go("#/") });
@@ -723,7 +881,7 @@ function settingsPage() {
       <div class="section">HESAP</div><div class="card">
         <div class="switch-row"><div><div>Kullanıcı adı</div><div class="sub">${esc(username())}</div></div></div>
         <div class="switch-row tap" id="lo"><div><div>Çıkış yap</div><div class="sub">Bu cihazdan hesabınızdan çıkın</div></div>${I.chev}</div></div>
-      <div class="sub" style="text-align:center;margin-top:28px">Hayrat Dua · web sürümü 1.0.1</div>`;
+      <div class="sub" style="text-align:center;margin-top:28px">Hayrat Dua · web sürümü 1.1</div>`;
     $("#lo").onclick = async () => {
       confirmSheet({ title: "Çıkış yapılsın mı?", msg: "Tekrar girmek için kullanıcı adınız ve şifreniz gerekir.", ok: "Çıkış yap", danger: true,
         onOk: async () => { await signOut(auth); store.name = ""; store.lastGroup = null; location.hash = ""; route(); } });

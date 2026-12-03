@@ -258,3 +258,142 @@ main { padding: 14px 14px calc(var(--safe-bottom) + 110px); max-width: 640px; ma
 .av.big { width: 52px; height: 52px; font-size: 19px; }
 .mrow .more svg { width: 24px; height: 24px; fill: #9AA39D; }
 #actions .icon-btn[hidden] { display: none; }
+
+/* ---------- ☰ menü ---------- */
+#bar.centered h1 { text-align: center; padding-right: 46px; }
+#nav { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,0); transition: background .25s; }
+#nav.open { background: rgba(0,0,0,.38); }
+.nav-panel { position: absolute; top: 0; bottom: 0; left: 0; width: min(82vw, 320px); background: var(--bg); display: flex; flex-direction: column;
+  transform: translateX(-100%); transition: transform .25s cubic-bezier(.2,.7,.2,1); box-shadow: 6px 0 24px rgba(0,0,0,.2); }
+#nav.open .nav-panel { transform: none; }
+.nav-head { padding: calc(var(--safe-top) + 36px) 22px 22px; color: #fff; background: linear-gradient(135deg, var(--primary), var(--dark)); }
+.nav-head img { width: 68px; height: 68px; border-radius: 50%; background: #fff; padding: 7px; }
+.nav-name { font-size: 20px; font-weight: 700; margin-top: 14px; }
+.nav-user { opacity: .8; font-size: 14px; margin-top: 2px; }
+.nav-items { flex: 1; padding: 12px; }
+.nav-item { width: 100%; height: 56px; border-radius: 28px; display: flex; align-items: center; gap: 18px; padding: 0 16px; font-weight: 700; font-size: 16px; color: var(--text); margin-bottom: 4px; }
+.nav-item svg { width: 24px; height: 24px; fill: var(--muted); }
+.nav-item.on { background: var(--soft); color: var(--primary); }
+.nav-item.on svg { fill: var(--primary); }
+.nav-ver { text-align: center; color: var(--muted); font-size: 12.5px; padding: 18px 18px calc(var(--safe-bottom) + 18px); }
+
+/* ---------- Yazı Takibi ---------- */
+.yazi .hero { padding: 16px; }
+.mnav { display: flex; align-items: center; justify-content: space-between; }
+.mnav b { font-size: 19px; }
+.mnav svg { fill: #fff; }
+.ybig { text-align: center; margin-top: 8px; font-size: 16px; opacity: .9; }
+.ybig span { font-size: 46px; font-weight: 500; opacity: 1; margin-right: 4px; }
+.ybar { height: 10px; border-radius: 6px; background: rgba(255,255,255,.2); margin-top: 8px; overflow: hidden; }
+.ybar i { display: block; height: 100%; background: #fff; border-radius: 6px; }
+.cal { padding: 12px; margin-top: 14px; }
+.wd, .days { display: grid; grid-template-columns: repeat(7, 1fr); }
+.wd span { text-align: center; font-size: 12.5px; font-weight: 700; color: var(--muted); padding-bottom: 6px; }
+.day { height: 54px; display: flex; flex-direction: column; align-items: center; position: relative; }
+.day span { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; color: var(--text); }
+.day.today span { box-shadow: inset 0 0 0 2px var(--primary); font-weight: 700; }
+.day.done span { background: var(--primary); color: #fff; font-weight: 700; font-size: 17px; }
+.day small { font-size: 9.5px; color: var(--primary); line-height: 1; margin-top: 1px; }
+.day:disabled span { color: color-mix(in srgb, var(--muted) 40%, transparent); }
+.yazi .big { width: 100%; height: 60px; border-radius: 18px; font-size: 16.5px; margin-top: 14px; }
+.share-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--surface); border-radius: 26px 26px 0 0;
+  box-shadow: 0 -6px 20px -10px rgba(0,0,0,.25); padding: 12px 14px calc(var(--safe-bottom) + 12px); }
+.share-bar .primary { margin: 0 auto; display: flex; align-items: center; justify-content: center; gap: 10px; max-width: 612px; }
+.share-bar svg { width: 20px; height: 20px; fill: #fff; }
+
+/* kompakt dua kartları */
+.dua-row { padding: 8px 6px 8px 10px; margin: 8px 0; border-radius: 18px; gap: 12px; }
+.dua-row .mini { width: 46px; height: 46px; }
+.dua-row .name { font-size: 16px; }
+.dua-row .sub { font-size: 13.5px; margin-top: 1px; }
+.dua-row .chev { width: 22px; height: 22px; }
+
+/* OKUDUM: Selçuklu yıldızı motifli zemin */
+.okudum {
+  position: relative;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.12), transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='52'%3E%3Cpath d='M43.0,43.0 L9.0,43.0 L9.0,9.0 L43.0,9.0Z' fill='rgba(184,137,43,0.16)'/%3E%3Cpath d='M26.0,50.0 L2.0,26.0 L26.0,2.0 L50.0,26.0Z' fill='rgba(184,137,43,0.16)'/%3E%3Cpath d='M43.0,43.0 L9.0,43.0 L9.0,9.0 L43.0,9.0ZM26.0,50.0 L2.0,26.0 L26.0,2.0 L50.0,26.0Z' fill='none' stroke='rgba(184,137,43,0.85)' stroke-width='1.5'/%3E%3Cpath d='M34.5,34.5 L17.5,34.5 L17.5,17.5 L34.5,17.5ZM26.0,38.0 L14.0,26.0 L26.0,14.0 L38.0,26.0Z' fill='none' stroke='rgba(184,137,43,0.6)' stroke-width='1.1'/%3E%3Ccircle cx='26' cy='26' r='3' fill='rgba(184,137,43,0.9)'/%3E%3C/svg%3E") left 34px center / 50px 50px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='52'%3E%3Cpath d='M43.0,43.0 L9.0,43.0 L9.0,9.0 L43.0,9.0Z' fill='rgba(184,137,43,0.16)'/%3E%3Cpath d='M26.0,50.0 L2.0,26.0 L26.0,2.0 L50.0,26.0Z' fill='rgba(184,137,43,0.16)'/%3E%3Cpath d='M43.0,43.0 L9.0,43.0 L9.0,9.0 L43.0,9.0ZM26.0,50.0 L2.0,26.0 L26.0,2.0 L50.0,26.0Z' fill='none' stroke='rgba(184,137,43,0.85)' stroke-width='1.5'/%3E%3Cpath d='M34.5,34.5 L17.5,34.5 L17.5,17.5 L34.5,17.5ZM26.0,38.0 L14.0,26.0 L26.0,14.0 L38.0,26.0Z' fill='none' stroke='rgba(184,137,43,0.6)' stroke-width='1.1'/%3E%3Ccircle cx='26' cy='26' r='3' fill='rgba(184,137,43,0.9)'/%3E%3C/svg%3E") right 34px center / 50px 50px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='65.4'%3E%3Cg fill='none' stroke='rgba(255,255,255,0.095)' stroke-width='1'%3E%3Cpath d='M29.7,27.1 L8.3,27.1 L8.3,5.6 L29.7,5.6ZM19.0,31.5 L3.8,16.3 L19.0,1.1 L34.2,16.3Z'/%3E%3Cpath d='M10.7,59.8 L-10.7,59.8 L-10.7,38.3 L10.7,38.3ZM0.0,64.2 L-15.2,49.0 L-0.0,33.8 L15.2,49.0Z'/%3E%3Cpath d='M48.7,59.8 L27.3,59.8 L27.3,38.3 L48.7,38.3ZM38.0,64.2 L22.8,49.0 L38.0,33.8 L53.2,49.0Z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 38px 65.4px repeat,
+    linear-gradient(180deg, color-mix(in srgb, var(--primary) 94%, #fff), var(--primary) 45%, var(--dark));
+  border: 2px solid rgba(184,137,43,.9);
+  box-shadow: 0 10px 22px -10px var(--dark), inset 0 0 0 5px rgba(255,255,255,.06);
+}
+/* Azalt / Toplu ekle: sade, göze batmayan */
+.c-bottom .tonal { height: 44px; background: transparent; border: 1px solid var(--track); color: var(--muted); font-weight: 600; font-size: 14.5px; border-radius: 14px; }
+.c-bottom .tonal svg { width: 18px; height: 18px; fill: var(--muted); }
+.c-bottom .session { margin: 10px 0 0; }
+
+/* Bu oturumda · Sıfırla: sade satır */
+.c-bottom .session { background: transparent; border-radius: 0; padding: 4px 0 0 6px; margin: 8px 0 0; }
+.c-bottom .session .l { font-size: 13.5px; }
+.c-bottom .session .n { font-size: 16px; color: var(--text); margin-left: 8px; }
+.c-bottom .session button { background: transparent; color: var(--muted); font-size: 13.5px; font-weight: 500; padding: 8px; gap: 4px; }
+.c-bottom .session svg { width: 15px; height: 15px; fill: var(--muted); }
+
+/* Bu oturumda · Sıfırla: ince çerçeveli kutu, küçük gri düğme */
+.c-bottom .session { background: #fff; border: 1px solid var(--track); border-radius: 14px; padding: 5px 5px 5px 16px; min-height: 48px; margin: 10px 0 0; }
+.c-bottom .session button { background: #F1F3F1; color: var(--text); border-radius: 12px; padding: 9px 14px 9px 12px; font-weight: 600; }
+
+/* Okuma sayfası üst kartı: hafif saydam degrade + Selçuklu yıldızı filigranı */
+.c-head {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cg fill='none' stroke='rgba(255,255,255,0.12)'%3E%3Cpath stroke-width='2' d='M197.8,197.8 L42.2,197.8 L42.2,42.2 L197.8,42.2ZM120.0,230.0 L10.0,120.0 L120.0,10.0 L230.0,120.0Z'/%3E%3Cpath stroke-width='1.4' stroke='rgba(255,255,255,0.09)' d='M171.6,171.6 L68.4,171.6 L68.4,68.4 L171.6,68.4ZM120.0,193.0 L47.0,120.0 L120.0,47.0 L193.0,120.0Z'/%3E%3Cpath stroke-width='1.4' stroke='rgba(255,255,255,0.09)' d='M148.3,148.3 L91.7,148.3 L91.7,91.7 L148.3,91.7ZM120.0,160.0 L80.0,120.0 L120.0,80.0 L160.0,120.0Z'/%3E%3Ccircle cx='120' cy='120' r='13' stroke='rgba(255,255,255,0.09)' stroke-width='1.4'/%3E%3C/g%3E%3C/svg%3E") right -60px center / 240px 240px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='79.1'%3E%3Cg fill='none' stroke='rgba(255,255,255,0.065)' stroke-width='1'%3E%3Cpath d='M36.0,32.8 L10.0,32.8 L10.0,6.8 L36.0,6.8ZM23.0,38.2 L4.6,19.8 L23.0,1.4 L41.4,19.8Z'/%3E%3Cpath d='M13.0,72.4 L-13.0,72.4 L-13.0,46.3 L13.0,46.3ZM0.0,77.7 L-18.4,59.3 L-0.0,40.9 L18.4,59.3Z'/%3E%3Cpath d='M59.0,72.4 L33.0,72.4 L33.0,46.3 L59.0,46.3ZM46.0,77.7 L27.6,59.3 L46.0,40.9 L64.4,59.3Z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 46px 79.1px repeat,
+    linear-gradient(160deg, var(--primary), color-mix(in srgb, var(--primary) 40%, var(--dark)) 55%, color-mix(in srgb, var(--dark) 80%, transparent));
+}
+
+/* Grup sayfası üst kartı: okuma sayfasıyla aynı filigran ve saydam geçiş */
+.hero.motif {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cg fill='none' stroke='rgba(255,255,255,0.12)'%3E%3Cpath stroke-width='2' d='M197.8,197.8 L42.2,197.8 L42.2,42.2 L197.8,42.2ZM120.0,230.0 L10.0,120.0 L120.0,10.0 L230.0,120.0Z'/%3E%3Cpath stroke-width='1.4' stroke='rgba(255,255,255,0.09)' d='M171.6,171.6 L68.4,171.6 L68.4,68.4 L171.6,68.4ZM120.0,193.0 L47.0,120.0 L120.0,47.0 L193.0,120.0Z'/%3E%3Cpath stroke-width='1.4' stroke='rgba(255,255,255,0.09)' d='M148.3,148.3 L91.7,148.3 L91.7,91.7 L148.3,91.7ZM120.0,160.0 L80.0,120.0 L120.0,80.0 L160.0,120.0Z'/%3E%3Ccircle cx='120' cy='120' r='13' stroke='rgba(255,255,255,0.09)' stroke-width='1.4'/%3E%3C/g%3E%3C/svg%3E") right -60px center / 240px 240px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='79.1'%3E%3Cg fill='none' stroke='rgba(255,255,255,0.065)' stroke-width='1'%3E%3Cpath d='M36.0,32.8 L10.0,32.8 L10.0,6.8 L36.0,6.8ZM23.0,38.2 L4.6,19.8 L23.0,1.4 L41.4,19.8Z'/%3E%3Cpath d='M13.0,72.4 L-13.0,72.4 L-13.0,46.3 L13.0,46.3ZM0.0,77.7 L-18.4,59.3 L-0.0,40.9 L18.4,59.3Z'/%3E%3Cpath d='M59.0,72.4 L33.0,72.4 L33.0,46.3 L59.0,46.3ZM46.0,77.7 L27.6,59.3 L46.0,40.9 L64.4,59.3Z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 46px 79.1px repeat,
+    linear-gradient(160deg, var(--primary), color-mix(in srgb, var(--primary) 40%, var(--dark)) 55%, color-mix(in srgb, var(--dark) 80%, transparent));
+}
+
+/* ☰ menü başlığı: aynı filigran ve saydam geçiş */
+.nav-head {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cg fill='none' stroke='rgba(255,255,255,0.12)'%3E%3Cpath stroke-width='2' d='M197.8,197.8 L42.2,197.8 L42.2,42.2 L197.8,42.2ZM120.0,230.0 L10.0,120.0 L120.0,10.0 L230.0,120.0Z'/%3E%3Cpath stroke-width='1.4' stroke='rgba(255,255,255,0.09)' d='M171.6,171.6 L68.4,171.6 L68.4,68.4 L171.6,68.4ZM120.0,193.0 L47.0,120.0 L120.0,47.0 L193.0,120.0Z'/%3E%3Cpath stroke-width='1.4' stroke='rgba(255,255,255,0.09)' d='M148.3,148.3 L91.7,148.3 L91.7,91.7 L148.3,91.7ZM120.0,160.0 L80.0,120.0 L120.0,80.0 L160.0,120.0Z'/%3E%3Ccircle cx='120' cy='120' r='13' stroke='rgba(255,255,255,0.09)' stroke-width='1.4'/%3E%3C/g%3E%3C/svg%3E") right -60px center / 240px 240px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='79.1'%3E%3Cg fill='none' stroke='rgba(255,255,255,0.065)' stroke-width='1'%3E%3Cpath d='M36.0,32.8 L10.0,32.8 L10.0,6.8 L36.0,6.8ZM23.0,38.2 L4.6,19.8 L23.0,1.4 L41.4,19.8Z'/%3E%3Cpath d='M13.0,72.4 L-13.0,72.4 L-13.0,46.3 L13.0,46.3ZM0.0,77.7 L-18.4,59.3 L-0.0,40.9 L18.4,59.3Z'/%3E%3Cpath d='M59.0,72.4 L33.0,72.4 L33.0,46.3 L59.0,46.3ZM46.0,77.7 L27.6,59.3 L46.0,40.9 L64.4,59.3Z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 46px 79.1px repeat,
+    linear-gradient(160deg, var(--primary), color-mix(in srgb, var(--primary) 40%, var(--dark)) 55%, color-mix(in srgb, var(--dark) 80%, transparent));
+}
+
+/* Yazı Takibi: Osmanlıca alıntı */
+.quote { margin-top: 14px; padding: 16px 14px 14px; border-radius: 18px; border: 1px solid rgba(184,137,43,.35); background: rgba(255,255,255,.5); }
+.quote img { width: 100%; display: block; }
+
+/* Yazı Takibi: tek ekrana sığan kompakt düzen */
+.yazi .hero { padding: 6px 10px 12px; margin-top: 0; }
+.yazi .mnav b { font-size: 17px; }
+.yazi .mnav .icon-btn { width: 36px; height: 36px; }
+.yazi .ybig { margin-top: 0; font-size: 14.5px; }
+.yazi .ybig span { font-size: 32px; }
+.yazi .ybar { height: 8px; margin: 8px 6px 0; }
+.yazi .cal { padding: 8px 10px 6px; margin-top: 10px; }
+.yazi .wd span { padding-bottom: 2px; }
+.yazi .day { height: 46px; }
+.yazi .day span { width: 34px; height: 34px; font-size: 14px; }
+.yazi .day.done span { font-size: 15.5px; }
+.yazi .day small { font-size: 8.5px; }
+.yazi .cal .sub { font-size: 11.5px; margin: 2px 0 0 !important; }
+.yazi .quote { margin-top: 10px; padding: 10px 12px 8px; }
+.yazi .big { height: 52px; margin-top: 10px; }
+
+/* Yazı Takibi: üst kartta sadece ay seçici, takvim daha büyük */
+.yazi .hero { padding: 8px 10px; }
+.yazi .day { height: 56px; }
+.yazi .day span { width: 40px; height: 40px; font-size: 15.5px; }
+.yazi .day.done span { font-size: 17px; }
+.yazi .day small { font-size: 9.5px; }
+
+/* Yazı Takibi: OKUDUM benzeri motifli düğme, küçük paylaş düğmesi */
+.yazi .okudum.today { height: 76px; margin-top: 12px; font-size: 19px; letter-spacing: .03em; }
+.yazi .okudum.today.done { opacity: .72; }
+.share-bar { padding: 10px 14px calc(var(--safe-bottom) + 10px); text-align: center; }
+.share-bar .primary.pill { display: inline-flex; width: auto; height: 44px; padding: 0 24px 0 22px; border-radius: 22px; font-size: 14.5px; gap: 8px; margin: 0; }
+.share-bar .primary.pill svg { width: 18px; height: 18px; }
+
+/* Selam kartı: yazı şemsenin tam ortasında */
+.greet .ar { margin-top: 0; font-size: 36px; }
