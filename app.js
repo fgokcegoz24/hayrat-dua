@@ -59,6 +59,8 @@ function applyTheme() {
   r.setProperty("--primary", c);
   r.setProperty("--dark", mix(c, "#000000", .28));
   r.setProperty("--soft", mix(c, "#FFFFFF", .9));
+  r.setProperty("--dua-bg", mix(c, "#FFFFFF", .965));
+  r.setProperty("--dua-line", mix(c, "#FFFFFF", .87));
   document.querySelector('meta[name="theme-color"]').content = c;
 }
 applyTheme();
@@ -86,6 +88,7 @@ const I = {
   shield: '<svg viewBox="0 0 24 24"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>',
   shieldOff: '<svg viewBox="0 0 24 24"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>',
   personRemove: '<svg viewBox="0 0 24 24"><path d="M14 8a4 4 0 1 0-8 0 4 4 0 0 0 8 0zm3 2v2h6v-2h-6zM2 18v2h16v-2c0-2.66-5.33-4-8-4s-8 1.34-8 4z"/></svg>',
+  check: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>',
   trash: '<svg viewBox="0 0 24 24"><path d="M15 16h4v2h-4zm0-8h7v2h-7zm0 4h6v2h-6zM3 18a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V8H3v10zM14 5h-3l-1-1H6L5 5H2v2h12z"/></svg>',
   ok: '<svg viewBox="0 0 24 24"><path fill="#5FD38D" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>',
   warn: '<svg viewBox="0 0 24 24"><path fill="#F2B84B" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>',
@@ -195,6 +198,7 @@ function route() {
   clearSubs();
   closeSheet();
   closeNav();
+  document.body.classList.remove("has-selbar");
   const user = auth.currentUser;
   if (!user || user.isAnonymous) return loginPage();
   if (!store.name) {   // başka cihazda giriş: adı profilden al
@@ -204,6 +208,7 @@ function route() {
   const p = location.hash.replace(/^#\/?/, "").split("/");
   document.body.classList.toggle("counter-page", p[0] === "g" && p[2] === "d");
   if (p[0] === "g" && p[1] && p[2] === "d" && p[3]) return counterPage(p[1], p[3]);
+  if (p[0] === "g" && p[1] && p[2] === "h" && p[3]) return hatimPage(p[1], p[3]);
   if (p[0] === "g" && p[1]) return duasPage(p[1]);
   if (p[0] === "settings") return settingsPage();
   if (p[0] === "yazi") return yaziPage();
@@ -371,7 +376,7 @@ function shareInvite(groupName, code) {
 function duasPage(gid) {
   store.lastGroup = gid;
   setBar("Grup", { back: () => { store.lastGroup = null; go("#/"); }, actions: `<button class="icon-btn" id="sh" aria-label="Davet">${I.share}</button><button class="icon-btn" id="mm" aria-label="Menü">${I.more}</button>` });
-  let info = {}, members = 0, duas = [], online = {}, memberList = [], owner = "", admins = new Set(), globalOwner = false;
+  let info = {}, members = 0, duas = [], hatims = [], online = {}, memberList = [], owner = "", admins = new Set(), globalOwner = false;
   get(ref(db, `owners/${uid}`)).then(s => (globalOwner = s.exists())).catch(() => {});
   const isAdmin = u => u === owner || admins.has(u);
   const draw = () => {
@@ -382,13 +387,20 @@ function duasPage(gid) {
         <div class="glass"><div><b>${duas.length}</b><span>DUA</span></div><div><b>${members}</b><span>ÜYE</span></div><div><b>${on}</b><span>OKUYOR</span></div></div>
         <div class="invite"><div class="grow">${info.code ? "Davet kodu&nbsp; " + esc(info.code) : ""}</div><button class="btn-white" id="inv">Davet et</button></div>
       </div>
-      <div class="section">${duas.length ? "DUALAR · " + duas.length : ""}</div>
-      ${duas.map(d => duaCard(d, online[d.id] || 0)).join("")}
-      ${duas.length ? "" : `<div class="empty">Bu grupta henüz dua yok.<br>Sağ alttaki “Dua ekle” ile ilk duayı ekleyin.</div>`}
-      <button class="fab" id="fab">${I.add}Dua ekle</button>`;
+      <div class="section">${sectionLabel()}</div>
+      ${entries().map(e => (e.h ? hatimCard(e.h) : duaCard(e.d))).join("")}
+      ${duas.length || hatims.length ? "" : `<div class="empty">Bu grupta henüz dua ya da hatim yok.<br>Sağ alttaki “Ekle” ile ilk duayı ya da hatmi ekleyin.</div>`}
+      <button class="fab" id="fab">${I.add}Ekle</button>`;
     view.querySelectorAll("[data-d]").forEach(el => (el.onclick = () => go(`#/g/${gid}/d/${el.dataset.d}`)));
+    view.querySelectorAll("[data-h]").forEach(el => (el.onclick = () => go(`#/g/${gid}/h/${el.dataset.h}`)));
     $("#inv").onclick = () => shareInvite(info.name, info.code);
-    $("#fab").onclick = () => duaForm(gid);
+    $("#fab").onclick = () => addChooser(gid);
+  };
+  const entries = () => [...duas.map(d => ({ d, at: d.createdAt })), ...hatims.map(h => ({ h, at: h.createdAt }))].sort((a, b) => a.at - b.at);
+  const sectionLabel = () => {
+    const n = duas.length + hatims.length;
+    if (!n) return "";
+    return (duas.length && hatims.length ? "DUALAR VE HATİMLER" : hatims.length ? "HATİMLER" : "DUALAR") + " · " + n;
   };
   $("#sh").onclick = () => shareInvite(info.name, info.code);
   $("#mm").onclick = () => {
@@ -493,13 +505,14 @@ function duasPage(gid) {
     draw();
   });
   listen(null, s => { duas = []; s?.forEach(c => { duas.push(toDua(c)); }); draw(); }, query(ref(db, `g/${gid}/duas`), orderByChild("createdAt")));
+  listen(`g/${gid}/hatim`, s => { hatims = []; s?.forEach(c => { hatims.push(toHatim(c)); }); draw(); });
   listen(`g/${gid}/presence`, s => { online = {}; s?.forEach(c => { online[c.key] = c.size; }); draw(); });
 }
 
 function toDua(s) {
   const v = s.val() || {};
   return { id: s.key, name: v.name || "Dua", text: v.text || "", target: v.target || 0, count: v.count || 0, rounds: v.rounds || 0,
-    intent: v.intent || "", deadline: v.deadline || 0, hasImage: !!v.hasImage, showText: v.showText !== false, createdBy: v.createdBy || "" };
+    intent: v.intent || "", deadline: v.deadline || 0, createdAt: v.createdAt || 0, hasImage: !!v.hasImage, showText: v.showText !== false, createdBy: v.createdBy || "" };
 }
 const reached = d => d.target > 0 && d.count >= d.target;
 function daysLeft(d) { if (!d.deadline) return null; const now = Date.now(); if (now > d.deadline) return -1; return Math.floor((d.deadline - now) / 864e5) + 1; }
@@ -514,7 +527,7 @@ function chip(text, color) { return `<span class="chip" style="color:${color};ba
 
 function duaCard(d) {
   const frac = d.target ? Math.min(1, d.count / d.target) : 0, done = reached(d);
-  return `<div class="card tap row dua-row" data-d="${d.id}">${miniRing(frac, done)}
+  return `<div class="card tap row dua-row" style="${TYPE_STYLE.dua}" data-d="${d.id}">${miniRing(frac, done)}
     <div class="grow"><div class="name">${esc(d.name)}</div><div class="sub">${fmt(d.count)} / ${fmt(d.target)}</div></div>${I.chev}</div>`;
 }
 
@@ -535,6 +548,340 @@ function duaForm(gid) {
       [`${b}/showText`]: true, [`${b}/count`]: 0, [`${b}/rounds`]: 0, [`${b}/createdBy`]: uid, [`${b}/createdAt`]: serverTimestamp() })
       .then(() => closeSheet()).catch(e => ($(".err", sh).textContent = "Eklenemedi: " + e.message));
   };
+}
+
+// ============================================================= HATİMLER
+// Android ile aynı veri: g/{gid}/hatim/{hid} = { kind, title, intent, deadline, round, createdBy, createdAt,
+//   parts/{1..N} = { uid, name, read, at }, log/{round}/at }. round = okunan hatmin sırası (1'den başlar).
+const CUZ = 30, KIND_QURAN = "quran", KIND_CEVSEN = "cevsen";
+/** Cevşenü'l-Kebîr parçaları (sıra Android ile aynı). [başlık, kısım, not] */
+const CEVSEN = [
+  ["Fâtiha Sûresi"], ["Elif, Lâm, Mîm"], ["Âyetü'l-Kürsî"], ["Bakara Sûresi'nden"], ["Kehf Sûresi"], ["Yâ-Sîn Sûresi"],
+  ["Duhân Sûresi"], ["Fetih Sûresi"], ["Rahmân Sûresi"], ["Vâkıa Sûresi"], ["Haşr Sûresi'nden"], ["Cum'a Sûresi"],
+  ["Tahrîm Sûresi'nden"], ["Mülk Sûresi"], ["Kıyâme Sûresi"], ["Nebe' Sûresi"], ["Tekâsür Sûresi"], ["Fîl Sûresi"],
+  ["Kureyş Sûresi"], ["Mâûn Sûresi"], ["Kevser Sûresi"], ["Kâfirûn Sûresi"], ["Nasr Sûresi"], ["Tebbet Sûresi"],
+  ["İhlâs Sûresi"], ["Felak Sûresi"], ["Nâs Sûresi"], ["Duâ"],
+  ["Duâ-yı Cevşenü'l-Kebîr", 1, "1–25. bab"], ["Duâ-yı Cevşenü'l-Kebîr", 2, "26–50. bab"],
+  ["Duâ-yı Cevşenü'l-Kebîr", 3, "51–75. bab"], ["Duâ-yı Cevşenü'l-Kebîr", 4, "76–100. bab"],
+  ["Evrâd-ı Kudsiye", 1, "sh. 1–9"], ["Evrâd-ı Kudsiye", 2, "sh. 10–17"],
+  ["Delâilü'n-Nûr", 1, "sh. 1–8"], ["Delâilü'n-Nûr", 2, "sh. 9–16"],
+  ["Sekîne"], ["İsm-i A'zam Mertebesinde Bir Duâ"], ["Münâcât-ı Üveys-el Karanî"], ["Duâ-yı İsm-i A'zam"],
+  ["Duâ-yı Tercümân-ı İsm-i A'zam"],
+  ["Münâcâtü'l-Kur'ân", 1, "sh. 1–11"], ["Münâcâtü'l-Kur'ân", 2, "sh. 12–22"], ["Münâcâtü'l-Kur'ân", 3, "sh. 23–33"],
+  ["Tahmîdiye", 1, "sh. 1–7"], ["Tahmîdiye", 2, "sh. 8–14"],
+  ["Hulâsatü'l-Hulâsa", 1, "sh. 1–8"], ["Hulâsatü'l-Hulâsa", 2, "sh. 9–15"],
+  ["Kasîde-i Celcelûtiye", 1, "sh. 1–7"], ["Kasîde-i Celcelûtiye", 2, "sh. 8–13"],
+  ["Münâcâtlar"],
+];
+const totalParts = kind => (kind === KIND_CEVSEN ? CEVSEN.length : CUZ);
+const TR_DATE = ms => new Date(ms).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
+
+function toHatim(s) {
+  const v = s.val() || {}, parts = {};
+  for (const [k, p] of Object.entries(v.parts || {})) {
+    const i = parseInt(k, 10);
+    if (i > 0 && p && p.uid) parts[i] = { uid: p.uid, name: p.name || "?", read: p.read === true, at: p.at || 0 };
+  }
+  const kind = v.kind || KIND_QURAN, total = totalParts(kind), list = Object.values(parts);
+  const readCount = list.filter(p => p.read).length;
+  return { id: s.key, kind, title: v.title || "Hatm-i Şerif", intent: v.intent || "", deadline: v.deadline || 0,
+    round: Math.max(1, v.round || 1), createdBy: v.createdBy || "", createdAt: v.createdAt || 0, parts,
+    isCevsen: kind === KIND_CEVSEN, total, unit: kind === KIND_CEVSEN ? "parça" : "cüz",
+    readCount, takenCount: list.length - readCount, finished: readCount >= total };
+}
+/** "7. cüz" ya da "Evrâd-ı Kudsiye (Kısım 1)" */
+function partLabel(h, i) {
+  if (!h.isCevsen) return `${i}. cüz`;
+  const p = CEVSEN[i - 1];
+  return p ? (p[1] ? `${p[0]} (Kısım ${p[1]})` : p[0]) : `${i}. parça`;
+}
+function deadlineLine(h) {
+  if (!h.deadline) return "";
+  const days = Math.floor((h.deadline - Date.now()) / 864e5);
+  return days < 0 ? `Süre doldu (${TR_DATE(h.deadline)})` : days === 0 ? "Son gün bugün" : `Son tarih ${TR_DATE(h.deadline)} · ${days} gün kaldı`;
+}
+
+/** Türüne göre soft zemin ve kenar rengi (Android ile aynı tonlar). */
+const TYPE_STYLE = {
+  dua: "background:var(--dua-bg);border-color:var(--dua-line)",
+  quran: "background:#FDF9EF;border-color:#F3E7CC",
+  cevsen: "background:#F5FAF3;border-color:#DCEDD7",
+};
+
+function hatimCard(h) {
+  return `<div class="card tap row dua-row" style="${TYPE_STYLE[h.kind] || TYPE_STYLE.quran}" data-h="${h.id}">${miniRing(h.readCount / h.total, h.finished)}
+    <div class="grow"><div class="name">${esc(h.title)}</div><div class="sub">${h.finished
+      ? `Hatim tamamlandı · ${h.round}. hatim`
+      : `${h.readCount}/${h.total} ${h.unit} okundu · ${h.takenCount} okunuyor`}</div></div>${I.chev}</div>`;
+}
+
+/** "Ekle" düğmesi: Dua / Kur'an hatmi / Cevşen hatmi */
+function addChooser(gid) {
+  const opt = (id, type, title) => `<button class="opt tinted" id="${id}" style="${TYPE_STYLE[type]}"><div class="badge sm">${I.add}</div><div class="grow"><div class="t">${title}</div></div></button>`;
+  const sh = sheet(`<h2>Ekle</h2><p class="s">Gruba ne eklemek istersiniz?</p>
+    ${opt("a1", "dua", "Dua / Zikir")}${opt("a2", "quran", "Kur'ân-ı Kerîm Hatmi")}${opt("a3", "cevsen", "Cevşenü'l-Kebîr Hatmi")}`);
+  const later = f => () => { closeSheet(); setTimeout(f, 60); };
+  $("#a1", sh).onclick = later(() => duaForm(gid));
+  $("#a2", sh).onclick = later(() => hatimForm(gid, KIND_QURAN));
+  $("#a3", sh).onclick = later(() => hatimForm(gid, KIND_CEVSEN));
+}
+
+/** Yeni hatim / düzenleme formu. */
+function hatimForm(gid, kind, h = null) {
+  const cevsen = kind === KIND_CEVSEN;
+  const pad = n => String(n).padStart(2, "0");
+  const dval = ms => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+  const info = cevsen
+    ? `${CEVSEN.length} parça (uzun bölümler kısımlara ayrıldı). Her üye okumak istediği parçaları kendisi seçer, okuyunca işaretler. Hepsi bitince hatim tamamlanır.`
+    : "30 cüz. Her üye okumak istediği cüzü kendisi seçer, okuyunca işaretler. 30 cüz bitince hatim tamamlanır.";
+  const sh = sheet(`<h2>${h ? "Hatmi düzenle" : cevsen ? "Cevşenü'l-Kebîr hatmi" : "Kur'ân-ı Kerim hatmi"}</h2>
+    <input class="field" id="ht" placeholder="Başlık" value="${esc(h ? h.title : cevsen ? "Cevşenü'l-Kebîr Hatmi" : "Hatm-i Şerif")}">
+    <input class="field" id="hi" placeholder="Niyet (isteğe bağlı)" value="${esc(h?.intent || "")}">
+    <label class="date-row"><span>Son tarih <small>(isteğe bağlı)</small></span>
+      <input type="date" id="hd" min="${dval(Date.now())}" value="${h?.deadline ? dval(h.deadline) : ""}"></label>
+    <div class="hinfo">${cevsen ? "" : '<img src="icons/quran.png" alt="">'}<span>${info}</span></div>
+    <div class="err"></div><button class="primary">${h ? "Kaydet" : "Hatmi başlat"}</button>`);
+  $(".primary", sh).onclick = async () => {
+    const title = $("#ht", sh).value.trim(), intent = $("#hi", sh).value.trim(), dv = $("#hd", sh).value;
+    if (!title) return ($(".err", sh).textContent = "Başlık gerekli");
+    let deadline = 0;
+    if (dv) { const [y, m, d] = dv.split("-").map(Number); deadline = new Date(y, m - 1, d, 23, 59, 59, 999).getTime(); }
+    try {
+      if (h) await update(ref(db, `g/${gid}/hatim/${h.id}`), { title, intent, deadline });
+      else await set(push(ref(db, `g/${gid}/hatim`)), { kind, title, intent, deadline, round: 1, createdBy: uid, createdAt: serverTimestamp() });
+      closeSheet();
+    } catch (e) { $(".err", sh).textContent = (h ? "Kaydedilemedi: " : "Eklenemedi: ") + e.message; }
+  };
+}
+
+// ------------------------------------------------------------- hatim sayfası
+function hatimPage(gid, hid) {
+  setBar("Hatim", { back: () => go(`#/g/${gid}`), actions: `<button class="icon-btn" id="hm" aria-label="Menü" hidden>${I.more}</button>` });
+  let h = null, owner = "", admins = new Set(), filter = 0, wasFinished = null, iJustRead = false;
+  const selected = new Set();
+  const canManage = () => !!h && (h.createdBy === uid || uid === owner || admins.has(uid));
+  const partPath = i => `g/${gid}/hatim/${hid}/parts/${i}`;
+  const myName = () => store.name || "İsimsiz";
+  const R = 48, C = 2 * Math.PI * R;
+  view.innerHTML = `<div class="hero motif hhead">
+      <div class="hring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="${R}" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="9"/>
+        <circle class="arc" id="harc" cx="60" cy="60" r="${R}" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg>
+        <div class="mid"><div class="num" id="hcount">0</div><div class="unit" id="hunit"></div></div></div>
+      <div class="grow"><span class="glass-chip" id="hround"></span><div class="htitle" id="htitle"></div>
+        <div class="hintent" id="hintent"></div><div class="hstats" id="hstats"></div><div class="hdl" id="hdl"></div></div></div>
+    <div class="card done-box" id="hdone" hidden><div class="t">Hatim tamamlandı 🤲</div><div class="s" id="hdonemsg"></div>
+      <button class="primary" id="hnew">Yeni hatme başla</button></div>
+    <div class="legend" id="hlegend" hidden><i class="lg-free"></i>Boş<i class="lg-taken"></i>Okunuyor<i class="lg-read"></i>Okundu</div>
+    <div class="cuz-grid" id="hgrid" hidden></div>
+    <div class="fchips" id="hfilter" hidden></div>
+    <div id="hlist" hidden></div>
+    <p class="hhint" id="hhint"></p>
+    <div class="section" id="hminet" hidden>BENİM CÜZLERİM</div><div id="hmine"></div>
+    <div class="selbar" id="hsel" hidden><button class="soft-btn" id="hclr">Temizle</button><button class="primary" id="htake"></button></div>`;
+
+  $("#hnew").onclick = newRound;
+  $("#hclr").onclick = () => { selected.clear(); render(); };
+  $("#htake").onclick = () => claimMany([...selected]);
+  $("#hm").onclick = () => menuSheet(`<h2>${esc(h.title)}</h2>`, [
+    { icon: I.edit, title: "Hatmi düzenle", run: () => hatimForm(gid, h.kind, h) },
+    { icon: I.refresh, title: "Dağılımı sıfırla", run: resetParts },
+    { icon: I.trash, title: "Hatmi sil", danger: true, run: deleteHatim },
+  ]);
+
+  function render() {
+    if (!h) return;
+    $("#title").textContent = h.title;
+    $("#hm").hidden = !canManage();
+    $("#hcount").textContent = h.readCount;
+    $("#hunit").textContent = `/ ${h.total} ${h.unit}`;
+    $("#harc").style.strokeDashoffset = C * (1 - h.readCount / h.total);
+    $("#hround").textContent = `${h.round}. hatim`;
+    $("#htitle").textContent = h.title;
+    $("#hintent").textContent = h.intent; $("#hintent").hidden = !h.intent;
+    const free = h.total - Object.keys(h.parts).length;
+    $("#hstats").innerHTML = `${h.takenCount} okunuyor · ${free} boş${h.round > 1 ? `<br>${h.round - 1} hatim tamamlandı` : ""}`;
+    const dl = deadlineLine(h); $("#hdl").textContent = dl; $("#hdl").hidden = !dl;
+    $("#hdone").hidden = !h.finished;
+    $("#hdonemsg").textContent = h.isCevsen ? "Bütün parçalar okundu. Allah kabul etsin." : "30 cüzün hepsi okundu. Allah kabul etsin.";
+    $("#hhint").hidden = h.finished;
+    $("#hlegend").hidden = $("#hgrid").hidden = h.isCevsen;
+    $("#hfilter").hidden = $("#hlist").hidden = !h.isCevsen;
+    if (h.isCevsen) {
+      $("#hhint").textContent = "Okumak istediğiniz parçaları işaretleyin, sonra alttaki düğmeyle alın.";
+      for (const i of [...selected]) if (h.parts[i]) selected.delete(i);
+      renderFilter(); renderList(); renderSelectBar();
+      $("#hminet").hidden = true; $("#hmine").innerHTML = "";
+    } else {
+      $("#hhint").textContent = "Okumak istediğiniz cüze dokunun; size ayrılır.";
+      renderGrid(); renderMine();
+    }
+  }
+
+  // ---- Cevşen: liste
+  function renderFilter() {
+    const mine = Object.values(h.parts).filter(p => p.uid === uid).length;
+    const labels = [`Tümü · ${h.total}`, `Boş · ${h.total - Object.keys(h.parts).length}`, `Benim · ${mine}`];
+    $("#hfilter").innerHTML = labels.map((l, i) => `<button class="${i === filter ? "on" : ""}" data-f="${i}">${l}</button>`).join("");
+    $("#hfilter").querySelectorAll("[data-f]").forEach(b => (b.onclick = () => { filter = +b.dataset.f; render(); }));
+  }
+  function renderList() {
+    const shown = [];
+    for (let i = 1; i <= h.total; i++) {
+      const p = h.parts[i];
+      if (filter === 1 && p) continue;
+      if (filter === 2 && p?.uid !== uid) continue;
+      shown.push(i);
+    }
+    const box = $("#hlist");
+    if (!shown.length) { box.innerHTML = `<div class="empty" style="padding:28px">${filter === 2 ? "Henüz parça almadınız." : "Boş parça kalmadı."}</div>`; return; }
+    box.innerHTML = shown.map(i => {
+      const [title, kisim, note] = CEVSEN[i - 1], p = h.parts[i], mine = p?.uid === uid, sel = selected.has(i);
+      const status = !p ? (sel ? "Seçildi" : "Boş") : mine ? (p.read ? "Okudunuz" : "Sizde") : p.read ? `${p.name} okudu` : `${p.name} okuyor`;
+      const stCls = (!p && !sel) || p?.read ? "" : "on";
+      const cls = ["prow", sel ? "sel" : "", mine && !p.read ? "minep" : ""].join(" ");
+      const right = !p ? `<span class="pick ${sel ? "on" : ""}">${sel ? "✓" : ""}</span>`
+        : mine && !p.read ? `<button class="okbtn" data-ok="${i}">Okudum</button>` : "";
+      return `<div class="${cls}" data-p="${i}"><span class="pnum ${p?.read ? "read" : ""}">${p?.read ? "✓" : i}</span>
+        <div class="grow"><div class="pt">${esc(title)}${kisim ? ` <span class="kisim">(Kısım ${kisim})</span>` : ""}</div>
+        <div class="ps ${stCls}">${note ? esc(note) + " · " : ""}${esc(status)}</div></div>${right}</div>`;
+    }).join("");
+    box.querySelectorAll("[data-p]").forEach(el => (el.onclick = () => tapPart(+el.dataset.p)));
+    box.querySelectorAll("[data-ok]").forEach(b => (b.onclick = e => { e.stopPropagation(); markRead(+b.dataset.ok, true); }));
+  }
+  function renderSelectBar() {
+    $("#hsel").hidden = !selected.size;
+    document.body.classList.toggle("has-selbar", selected.size > 0);
+    $("#htake").textContent = selected.size === 1 ? "Seçilen parçayı al" : `Seçilen ${selected.size} parçayı al`;
+  }
+  function tapPart(i) {
+    const p = h.parts[i];
+    if (!p) {
+      if (h.finished) return toast("Bu hatim tamamlandı");
+      selected.has(i) ? selected.delete(i) : selected.add(i);
+      return render();
+    }
+    if (p.uid === uid || canManage()) return partActions(i);
+    toast(`${partLabel(h, i)}: ${p.name} ${p.read ? "okudu" : "okuyor"}`);
+  }
+  async function claimMany(list) {
+    if (!list.length) return;
+    let ok = 0, lost = 0;
+    await Promise.all(list.map(i => runTransaction(ref(db, partPath(i)),
+      cur => (cur === null ? { uid, name: myName(), read: false, at: Date.now() } : undefined))
+      .then(r => (r.committed ? ok++ : lost++)).catch(() => lost++)));
+    selected.clear(); render();
+    toast(lost ? `${ok} parça sizde. ${lost} parçayı bu arada başkası aldı.` : `${ok} parça sizde. Hayırlı okumalar`);
+  }
+
+  // ---- Kur'an: 30 cüz tablosu
+  function renderGrid() {
+    const first = n => n.trim().split(/\s+/)[0] || "?";
+    let html = "";
+    for (let i = 1; i <= CUZ; i++) {
+      const p = h.parts[i], mine = p?.uid === uid;
+      const sub = !p ? "cüz" : mine ? (p.read ? "✓ siz" : "siz") : (p.read ? "✓ " : "") + first(p.name);
+      const fs = sub.length <= 6 ? 12 : sub.length <= 8 ? 10.5 : sub.length <= 10 ? 9 : 8;
+      const cls = !p ? "" : p.read ? "read" : mine ? "taken mine" : "taken";
+      html += `<button class="cuz ${cls}" data-c="${i}"><b>${i}</b><span style="font-size:${fs}px">${esc(sub)}</span></button>`;
+    }
+    $("#hgrid").innerHTML = html;
+    $("#hgrid").querySelectorAll("[data-c]").forEach(b => (b.onclick = () => tapCell(+b.dataset.c)));
+  }
+  function renderMine() {
+    const mine = Object.entries(h.parts).filter(([, p]) => p.uid === uid).map(([i, p]) => [+i, p]).sort((a, b) => a[0] - b[0]);
+    $("#hminet").hidden = !mine.length;
+    $("#hmine").innerHTML = mine.map(([i, p]) => `<div class="card row mrow2"><div class="grow"><div class="name">${i}. Cüz</div>
+      <div class="sub">${p.read ? "Okundu · Allah kabul etsin" : "Sizde · okuyunca işaretleyin"}</div></div>
+      ${p.read ? `<button class="okbtn soft" data-a="${i}">✓ Okundu</button>` : `<button class="okbtn" data-ok="${i}">Okudum</button>`}</div>`).join("");
+    $("#hmine").querySelectorAll("[data-ok]").forEach(b => (b.onclick = () => markRead(+b.dataset.ok, true)));
+    $("#hmine").querySelectorAll("[data-a]").forEach(b => (b.onclick = () => partActions(+b.dataset.a)));
+  }
+  function tapCell(i) {
+    const p = h.parts[i];
+    if (!p) {
+      if (h.finished) return toast("Bu hatim tamamlandı");
+      return confirmSheet({ title: `${i}. cüzü siz mi okuyacaksınız?`, msg: "Cüz size ayrılır; diğer üyeler bu cüzün sizde olduğunu görür.",
+        ok: "Cüzü al", emoji: '<img src="icons/quran.png" alt="" style="height:64px">', onOk: () => claim(i) });
+    }
+    if (p.uid === uid || canManage()) return partActions(i);
+    toast(`${i}. cüzü ${p.name} ${p.read ? "okudu" : "okuyor"}`);
+  }
+  async function claim(i) {
+    try {
+      const r = await runTransaction(ref(db, partPath(i)), cur => (cur === null ? { uid, name: myName(), read: false, at: Date.now() } : undefined));
+      toast(r.committed ? `${i}. cüz sizde. Hayırlı okumalar` : `Bu cüzü az önce ${r.snapshot.child("name").val() || "başka biri"} aldı`);
+    } catch (e) { toast("Alınamadı: " + e.message, true); }
+  }
+
+  // ---- ortak işlemler
+  function partActions(i) {
+    const p = h.parts[i]; if (!p) return;
+    const mine = p.uid === uid, obj = h.isCevsen ? "Parçayı" : "Cüzü";
+    const items = [p.read
+      ? { icon: I.refresh, title: "Okunmadı olarak işaretle", desc: "Yanlışlıkla işaretlendiyse geri alın.", run: () => markRead(i, false) }
+      : { icon: I.check, title: "Okundu olarak işaretle", desc: mine ? `${obj} okudunuz.` : `${p.name} okudu olarak işaretlenir.`, run: () => markRead(i, true) },
+      { icon: I.personRemove, title: mine ? `${obj} bırak` : `${obj} boşa çıkar`, danger: true,
+        desc: mine ? "Başka biri alabilsin diye boşa çıkar." : `${p.name} bunu artık okumayacak.`,
+        run: () => remove(ref(db, partPath(i))).catch(e => toast("Bırakılamadı: " + e.message, true)) }];
+    const sub = mine ? (p.read ? "Okudunuz" : "Sizde") : `${p.name} ${p.read ? "okudu" : "okuyor"}`;
+    menuSheet(`<div class="row" style="margin-top:16px"><div class="badge"><b style="color:var(--primary);font-size:18px">${i}</b></div>
+      <div class="grow"><h2 style="margin:0">${esc(h.isCevsen ? partLabel(h, i) : `${i}. Cüz`)}</h2><p class="s">${esc(sub)}</p></div></div>`, items);
+  }
+  function markRead(i, read) {
+    if (read) iJustRead = true;
+    update(ref(db, partPath(i)), { read, at: Date.now() })
+      .then(() => { if (read && !h.finished) toast(`${partLabel(h, i)} okundu · Allah kabul etsin`); })
+      .catch(e => { iJustRead = false; toast("Kaydedilemedi: " + e.message, true); });
+  }
+  function celebrate() {
+    navigator.vibrate?.(400);
+    confirmSheet({ title: "Hatim tamamlandı", emoji: "🤲",
+      msg: `"${h.title}" — ${h.isCevsen ? "bütün parçalar" : "30 cüzün hepsi"} okundu. Allah kabul etsin.`,
+      ok: "Yeni hatme başla", cancel: "Kapat", onOk: newRound });
+  }
+  async function newRound() {
+    try {
+      const r = await runTransaction(ref(db, `g/${gid}/hatim/${hid}`), cur => {
+        if (cur === null) return cur;
+        const read = Object.values(cur.parts || {}).filter(p => p && p.read === true).length;
+        if (read < totalParts(cur.kind || KIND_QURAN)) return undefined;
+        const round = cur.round || 1;
+        cur.log = cur.log || {}; cur.log[round] = { at: Date.now() };
+        cur.round = round + 1; cur.parts = null;
+        return cur;
+      });
+      if (r.committed) toast("Yeni hatim başladı");
+    } catch (e) { toast("Başlatılamadı: " + e.message, true); }
+  }
+  function resetParts() {
+    confirmSheet({ title: "Dağılım sıfırlansın mı?", danger: true, ok: "Sıfırla",
+      msg: `Bu hatimdeki bütün ${h.isCevsen ? "parçalar" : "cüzler"} boşa çıkar (okunanlar dahil). Tamamlanan hatim sayısı değişmez.`,
+      onOk: () => remove(ref(db, `g/${gid}/hatim/${hid}/parts`)).catch(e => toast("Sıfırlanamadı: " + e.message, true)) });
+  }
+  function deleteHatim() {
+    confirmSheet({ title: `"${h.title}" silinsin mi?`, danger: true, ok: "Sil",
+      msg: "Hatim, dağılımı ve geçmişi herkes için silinecek. Bu işlem geri alınamaz.",
+      onOk: async () => {
+        clearSubs();
+        try { await remove(ref(db, `g/${gid}/hatim/${hid}`)); toast("Hatim silindi"); } catch (e) { toast("Silinemedi: " + e.message, true); }
+        go(`#/g/${gid}`);
+      } });
+  }
+
+  listen(`groups/${gid}`, s => {
+    if (!s) return;
+    owner = s.child("info/createdBy").val() || "";
+    admins = new Set(Object.keys(s.child("admins").val() || {}));
+    render();
+  });
+  listen(`g/${gid}/hatim/${hid}`, (s, err) => {
+    if (err || !s || !s.exists()) { go(`#/g/${gid}`); return; }
+    h = toHatim(s);
+    render();
+    if (wasFinished === false && h.finished && iJustRead) celebrate();   // son parçayı okuyan kişide kutlama
+    wasFinished = h.finished;
+    iJustRead = false;
+  });
 }
 
 // ============================================================= OKUMA SAYFASI
