@@ -377,8 +377,10 @@ function duasPage(gid) {
   store.lastGroup = gid;
   setBar("Grup", { back: () => { store.lastGroup = null; go("#/"); }, actions: `<button class="icon-btn" id="sh" aria-label="Davet">${I.share}</button><button class="icon-btn" id="mm" aria-label="Menü">${I.more}</button>` });
   let info = {}, members = 0, duas = [], hatims = [], online = {}, memberList = [], owner = "", admins = new Set(), globalOwner = false;
-  get(ref(db, `owners/${uid}`)).then(s => (globalOwner = s.exists())).catch(() => {});
+  get(ref(db, `owners/${uid}`)).then(s => { globalOwner = s.exists(); draw(); }).catch(() => {});
   const isAdmin = u => u === owner || admins.has(u);
+  // dua / zikir / hatim ekleme: sadece kurucu, grup yöneticileri ve baş yönetici
+  const canAdd = () => isAdmin(uid) || globalOwner;
   const draw = () => {
     const total = duas.reduce((a, d) => a + d.rounds * d.target + d.count, 0);
     const on = Object.values(online).reduce((a, b) => a + b, 0);
@@ -389,12 +391,12 @@ function duasPage(gid) {
       </div>
       <div class="section">${sectionLabel()}</div>
       ${entries().map(e => (e.h ? hatimCard(e.h) : duaCard(e.d))).join("")}
-      ${duas.length || hatims.length ? "" : `<div class="empty">Bu grupta henüz dua ya da hatim yok.<br>Sağ alttaki “Ekle” ile ilk duayı ya da hatmi ekleyin.</div>`}
-      <button class="fab" id="fab">${I.add}Ekle</button>`;
+      ${duas.length || hatims.length ? "" : `<div class="empty">Bu grupta henüz dua ya da hatim yok.<br>${canAdd() ? "Sağ alttaki “Ekle” ile ilk duayı ya da hatmi ekleyin." : "Grup yöneticileri ekledikçe burada görünecek."}</div>`}
+      ${canAdd() ? `<button class="fab" id="fab">${I.add}Ekle</button>` : ""}`;
     view.querySelectorAll("[data-d]").forEach(el => (el.onclick = () => go(`#/g/${gid}/d/${el.dataset.d}`)));
     view.querySelectorAll("[data-h]").forEach(el => (el.onclick = () => go(`#/g/${gid}/h/${el.dataset.h}`)));
     $("#inv").onclick = () => shareInvite(info.name, info.code);
-    $("#fab").onclick = () => addChooser(gid);
+    if ($("#fab")) $("#fab").onclick = () => addChooser(gid);
   };
   const entries = () => [...duas.map(d => ({ d, at: d.createdAt })), ...hatims.map(h => ({ h, at: h.createdAt }))].sort((a, b) => a.at - b.at);
   const sectionLabel = () => {
@@ -612,7 +614,7 @@ function hatimCard(h) {
   return `<div class="card tap row dua-row" style="${TYPE_STYLE[h.kind] || TYPE_STYLE.quran}" data-h="${h.id}">${miniRing(h.readCount / h.total, h.finished)}
     <div class="grow"><div class="name">${esc(h.title)}</div><div class="sub">${h.finished
       ? `Hatim tamamlandı · ${h.round}. hatim`
-      : `${h.readCount}/${h.total} ${h.unit} okundu · ${h.takenCount} okunuyor`}</div></div>${I.chev}</div>`;
+      : `${h.readCount}/${h.total} ${h.unit} okundu · ${h.takenCount} okunacak`}</div></div>${I.chev}</div>`;
 }
 
 /** "Ekle" düğmesi: Dua / Kur'an hatmi / Cevşen hatmi */
@@ -671,7 +673,7 @@ function hatimPage(gid, hid) {
         <div class="hintent" id="hintent"></div><div class="hstats" id="hstats"></div><div class="hdl" id="hdl"></div></div></div>
     <div class="card done-box" id="hdone" hidden><div class="t">Hatim tamamlandı 🤲</div><div class="s" id="hdonemsg"></div>
       <button class="primary" id="hnew">Yeni hatme başla</button></div>
-    <div class="legend" id="hlegend" hidden><i class="lg-free"></i>Boş<i class="lg-taken"></i>Okunuyor<i class="lg-read"></i>Okundu</div>
+    <div class="legend" id="hlegend" hidden><i class="lg-free"></i>Boş<i class="lg-taken"></i>Okunacak<i class="lg-read"></i>Okundu</div>
     <div class="cuz-grid" id="hgrid" hidden></div>
     <div class="fchips" id="hfilter" hidden></div>
     <div id="hlist" hidden></div>
@@ -699,7 +701,7 @@ function hatimPage(gid, hid) {
     $("#htitle").textContent = h.title;
     $("#hintent").textContent = h.intent; $("#hintent").hidden = !h.intent;
     const free = h.total - Object.keys(h.parts).length;
-    $("#hstats").innerHTML = `${h.takenCount} okunuyor · ${free} boş${h.round > 1 ? `<br>${h.round - 1} hatim tamamlandı` : ""}`;
+    $("#hstats").innerHTML = `${h.takenCount} okunacak · ${free} boş${h.round > 1 ? `<br>${h.round - 1} hatim tamamlandı` : ""}`;
     const dl = deadlineLine(h); $("#hdl").textContent = dl; $("#hdl").hidden = !dl;
     $("#hdone").hidden = !h.finished;
     $("#hdonemsg").textContent = h.isCevsen ? "Bütün parçalar okundu. Allah kabul etsin." : "30 cüzün hepsi okundu. Allah kabul etsin.";
