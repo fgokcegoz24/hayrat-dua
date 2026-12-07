@@ -1,5 +1,5 @@
 // Basit önbellek: uygulama kabuğu hızlı açılsın. Veriler her zaman Firebase'den canlı gelir.
-const CACHE = 'hayrat-dua-v5';
+const CACHE = 'hayrat-dua-v6';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.json', 'aref_ruqaa.ttf',
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/hayrat_logo.png', 'icons/yazi_alinti.png', 'icons/quran.png'];
 

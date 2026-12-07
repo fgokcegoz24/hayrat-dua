@@ -91,6 +91,9 @@ const I = {
   check: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>',
   trash: '<svg viewBox="0 0 24 24"><path d="M15 16h4v2h-4zm0-8h7v2h-7zm0 4h6v2h-6zM3 18a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V8H3v10zM14 5h-3l-1-1H6L5 5H2v2h12z"/></svg>',
   ok: '<svg viewBox="0 0 24 24"><path fill="#5FD38D" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>',
+  search: '<svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>',
+  book: '<svg viewBox="0 0 24 24"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>',
+  tick: '<svg viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>',
   warn: '<svg viewBox="0 0 24 24"><path fill="#F2B84B" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>',
 };
 
@@ -170,10 +173,10 @@ function setBar(title, { back = null, actions = "", menu = null } = {}) {
   $("#actions").innerHTML = actions;
 }
 
-/** ☰ menü: soldan açılan panel (Gruplarım, Yazı Takibi, Ayarlar). */
+/** ☰ menü: soldan açılan panel (Gruplarım, Yazı Takibi, Okuma Takibi, Ayarlar). */
 function openNav(current) {
   closeNav();
-  const items = [["groups", I.people, "Gruplarım", "#/"], ["yazi", I.pen, "Yazı Takibi", "#/yazi"], ["settings", I.gear, "Ayarlar", "#/settings"]];
+  const items = [["groups", I.people, "Gruplarım", "#/"], ["yazi", I.pen, "Yazı Takibi", "#/yazi"], ["okuma", I.book, "Okuma Takibi", "#/okuma"], ["settings", I.gear, "Ayarlar", "#/settings"]];
   const el = document.createElement("div");
   el.id = "nav";
   el.innerHTML = `<div class="nav-panel"><div class="nav-head"><img src="icons/hayrat_logo.png" alt="">
@@ -212,6 +215,7 @@ function route() {
   if (p[0] === "g" && p[1]) return duasPage(p[1]);
   if (p[0] === "settings") return settingsPage();
   if (p[0] === "yazi") return yaziPage();
+  if (p[0] === "okuma") return okumaPage();
   return groupsPage();
 }
 
@@ -1219,6 +1223,154 @@ function yaziPage() {
     const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
     toast("Rapor indirildi; WhatsApp'tan ekleyerek gönderebilirsiniz");
   }
+}
+
+// ============================================================= OKUMA TAKİBİ (kişisel)
+// Kayıt: users/{uid}/okuma/{eser} = { page, count, doneAt, updatedAt } — Android ile aynı yer.
+// Sayfa sayıları Hayrat Neşriyat orta boy (18 satır) Osmanlıca baskıya göre; kapaklar covers/{slug}.webp
+const ESERLER = [
+  ["sozler", "Sözler", 664], ["lemalar", "Lem'alar", 743],
+  ["sualar", "Şuâlar - 1", 544], ["sualar-2", "Şuâlar - 2", 752],
+  ["mektubat", "Mektûbat - 1", 544], ["mektubat-2", "Mektûbat - 2", 448],
+  ["zulfikar", "Zülfikār", 817], ["tilsimlar", "Tılsımlar", 320], ["siracun-nur", "Sirâcü'n-Nûr", 624],
+  ["asa-yi-musa", "Asâ-yı Mûsâ", 576], ["mesnevi-i-nuriye", "Mesnevî-i Nûriye", 458],
+  ["sikke-i-tasdik-i-gaybi", "Sikke-i Tasdîk-i Gaybî", 522], ["isaratul-i-caz", "İşârâtü'l-İ'câz", 528],
+  ["genclik-rehberi", "Gençlik Rehberi", 96], ["hanimlar-rehberi", "Hanımlar Rehberi", 192], ["bes-risale", "Beş Risâle", 112],
+  ["barla-lahikasi", "Barla Lâhikası", 617], ["kastamonu-lahikasi", "Kastamonu Lâhikası", 608],
+  ["emirdag-lahikasi-1", "Emirdağ Lâhikası - 1", 512], ["emirdag-lahikasi-2", "Emirdağ Lâhikası - 2", 530],
+  ["emirdag-lahikasi-3", "Emirdağ Lâhikası - 3", 460], ["emirdag-lahikasi-4", "Emirdağ Lâhikası - 4", 640],
+  ["secme-lahikalar", "Seçme Lâhikalar", 316], ["muhakemat", "Muhâkemât", 320],
+  ["nurun-ilk-kapisi", "Nur'un İlk Kapısı", 192], ["lahikaya-parlak-bir-zeyl", "Lâhikaya Parlak Bir Zeyl", 240],
+].map(([slug, title, pages]) => ({ slug, title, pages }));
+
+/** Türkçe harf ve şapkalardan bağımsız arama anahtarı: "Şuâlar" -> "sualar". */
+const normTr = t => t.toLocaleLowerCase("tr").replace(/ı/g, "i").replace(/ğ/g, "g").replace(/ş/g, "s").replace(/ç/g, "c")
+  .replace(/ö/g, "o").replace(/ü/g, "u").normalize("NFD").replace(/\p{M}+/gu, "");
+const fmtDay = ms => new Date(ms).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
+
+function okumaPage() {
+  setBar("Okuma Takibi", { back: () => go("#/") });
+  let data = {}, q = "";
+  const base = `users/${uid}/okuma`;
+  const rec = e => data[e.slug];
+  const isReading = r => (r?.page || 0) > 0;
+  const pct = (e, p) => Math.max(0, Math.min(100, Math.floor(p * 100 / e.pages)));
+  const cover = (e, cls) => `<img class="${cls}" src="covers/${e.slug}.webp" alt="" loading="lazy">`;
+  const status = (e, r) => !r || (!isReading(r) && !(r.count > 0)) ? `${e.pages} sayfa`
+    : isReading(r) ? `Sayfa ${r.page} / ${e.pages}`
+    : "Okundu" + (r.doneAt ? ` · ${fmtDay(r.doneAt)}` : "") + (r.count > 1 ? ` · ${r.count} kez` : "");
+
+  view.innerHTML = `<div class="okuma">
+    <div class="hero motif"><div class="label">OKUNAN ESERLER</div><div class="big" id="ob"></div>
+      <div class="ybar"><i id="obar"></i></div><div class="osub" id="os"></div></div>
+    <div class="osearch">${I.search}<input id="oq" type="search" placeholder="Eser ara" autocomplete="off" spellcheck="false"><button id="ox" aria-label="Temizle" hidden>✕</button></div>
+    <div id="orw"><div class="section" id="ort"></div><div id="orb"></div></div>
+    <div class="section" id="oat"></div><div id="oab"></div>
+    <p class="onote">Sayfa sayıları Hayrat Neşriyat orta boy (18 satır) Osmanlıca baskıya göredir.</p></div>`;
+  const inp = $("#oq"), clr = $("#ox");
+  inp.oninput = () => { q = inp.value.trim(); clr.hidden = !q; draw(); };
+  inp.onkeydown = e => { if (e.key === "Enter") inp.blur(); };
+  clr.onclick = () => { inp.value = ""; q = ""; clr.hidden = true; draw(); };
+
+  function draw() {
+    const done = ESERLER.filter(e => (rec(e)?.count || 0) > 0).length;
+    const reading = ESERLER.filter(e => isReading(rec(e))).sort((a, b) => (rec(b).updatedAt || 0) - (rec(a).updatedAt || 0));
+    const finishes = ESERLER.reduce((s, e) => s + (rec(e)?.count || 0), 0);
+    $("#ob").textContent = `${done} / ${ESERLER.length}`;
+    $("#obar").style.width = (done * 100 / ESERLER.length) + "%";
+    $("#os").textContent = (reading.length ? `Şu an ${reading.length} eser okunuyor` : "Şu an okunan eser yok")
+      + (finishes > done ? ` · toplam ${finishes} kez bitirildi` : "");
+
+    // arama sırasında yalnızca sonuçlar görünsün
+    $("#orw").hidden = !!q;
+    $("#ort").textContent = "ŞU AN OKUDUKLARIM" + (reading.length ? ` · ${reading.length}` : "");
+    $("#orb").innerHTML = reading.length ? reading.map(e => {
+      const r = rec(e);
+      return `<div class="card ocard tap" data-s="${e.slug}">${cover(e, "ocov lg")}<div class="grow">
+        <div class="ot">${esc(e.title)}</div>
+        <div class="sub">Sayfa ${r.page} / ${e.pages} · %${pct(e, r.page)}${r.count > 0 ? ` · daha önce ${r.count} kez okundu` : ""}</div>
+        <div class="opb"><i style="width:${pct(e, r.page)}%"></i></div>
+        <div class="obtns"><button class="tonal" data-p="${e.slug}">Sayfayı güncelle</button><button class="primary" data-f="${e.slug}">Bitirdim</button></div>
+      </div></div>`;
+    }).join("") : `<p class="sub" style="margin:8px 4px 0">Aşağıdaki listeden bir esere dokunup "Okumaya başla" deyin.</p>`;
+
+    const nq = normTr(q);
+    const shown = ESERLER.map((e, i) => [e, i]).filter(([e]) => !nq || normTr(e.title).includes(nq));
+    $("#oat").textContent = q ? `ARAMA SONUÇLARI · ${shown.length}` : `TÜM ESERLER · ${ESERLER.length}`;
+    $("#oab").innerHTML = shown.map(([e]) => {
+      const r = rec(e), rd = isReading(r), dn = (r?.count || 0) > 0;
+      const badge = rd ? `<span class="obadge pct">%${pct(e, r.page)}</span>` : dn ? `<span class="obadge ok">${I.tick}</span>` : "";
+      return `<div class="orow tap ${rd ? "reading" : dn ? "done" : ""}" data-s="${e.slug}">${cover(e, "ocov")}
+        <div class="grow"><div class="ot">${esc(e.title)}</div><div class="ost">${esc(status(e, r))}</div>
+        ${rd ? `<div class="opb thin"><i style="width:${pct(e, r.page)}%"></i></div>` : ""}</div>${badge}</div>`;
+    }).join("") || `<p class="sub" style="margin:8px 4px 0">"${esc(q)}" ile eşleşen eser yok.</p>`;
+
+    const bySlug = s => ESERLER.find(e => e.slug === s);
+    view.querySelectorAll("[data-s]").forEach(el => (el.onclick = () => actions(bySlug(el.dataset.s))));
+    view.querySelectorAll("[data-p]").forEach(b => (b.onclick = ev => { ev.stopPropagation(); askPage(bySlug(b.dataset.p)); }));
+    view.querySelectorAll("[data-f]").forEach(b => (b.onclick = ev => { ev.stopPropagation(); confirmFinish(bySlug(b.dataset.f)); }));
+  }
+
+  const save = (e, obj) => update(ref(db, `${base}/${e.slug}`), obj).catch(err => { toast("Kaydedilemedi: " + err.message, true); throw err; });
+  const fail = err => toast("Kaydedilemedi: " + err.message, true);
+
+  function actions(e) {
+    const r = rec(e), count = r?.count || 0, again = count > 0 ? `${count + 1}. kez okunmuş olarak kaydedilir.` : null;
+    const items = isReading(r) ? [
+      { icon: I.edit, title: "Sayfa numarasını güncelle", desc: `Şu an ${r.page}. sayfadasınız.`, run: () => askPage(e) },
+      { icon: I.check, title: "Bitirdim", desc: again || "Okundu olarak işaretlenir.", run: () => markDone(e) },
+      { icon: I.refresh, title: "Okumayı bırak", desc: "Sayfa bilgisi silinir; okunma sayısı değişmez.", danger: true, run: () => stop(e) },
+    ] : [
+      { icon: I.book, title: count > 0 ? "Tekrar okumaya başla" : "Okumaya başla", desc: "Kaçıncı sayfada olduğunuzu yazın.", run: () => askPage(e) },
+      { icon: I.check, title: "Okudum olarak işaretle", desc: again || "Daha önce okuduysanız işaretleyin.", run: () => markDone(e) },
+    ];
+    if (count > 0) items.push({ icon: I.minus, title: "Okunma sayısını azalt", desc: `Yanlışlıkla işaretlendiyse: ${count} → ${count - 1}`, danger: true, run: () => decrease(e) });
+    menuSheet(`<div class="row" style="margin-top:16px">${cover(e, "ocov")}<div class="grow"><h2 style="margin:0">${esc(e.title)}</h2><p class="s">${esc(status(e, r))}</p></div></div>`, items);
+  }
+
+  function askPage(e) {
+    const r = rec(e);
+    inputSheet({
+      title: e.title, sub: `Kaçıncı sayfadasınız? (Hayrat orta boy, ${e.pages} sayfa)`,
+      placeholder: `Sayfa (1–${e.pages})`, button: "Kaydet", value: isReading(r) ? String(r.page) : "",
+      onOk: v => {
+        const n = Number(v);
+        if (!/^\d+$/.test(v) || n < 1 || n > e.pages) return `1 ile ${e.pages} arasında bir sayı yazın`;
+        save(e, { page: n, updatedAt: serverTimestamp() }).then(() => { if (n === e.pages) confirmFinish(e); }).catch(() => {});
+        return null;
+      },
+    });
+    const f = $("#sheet input"); f.inputMode = "numeric"; f.setAttribute("pattern", "[0-9]*");
+  }
+
+  function confirmFinish(e) {
+    const count = rec(e)?.count || 0;
+    confirmSheet({ title: `${e.title} bitti mi?`, ok: "Bitirdim",
+      msg: count > 0 ? `Eser ${count + 1}. kez okunmuş olarak kaydedilir.` : "Eser okundu olarak işaretlenir.",
+      onOk: () => markDone(e) });
+  }
+  function markDone(e) {
+    const count = rec(e)?.count || 0;
+    save(e, { page: null, count: count + 1, doneAt: serverTimestamp(), updatedAt: serverTimestamp() })
+      .then(() => toast(`${e.title} okundu. Hayırlı olsun`)).catch(() => {});
+  }
+  function stop(e) {
+    const count = rec(e)?.count || 0;
+    (count === 0 ? remove(ref(db, `${base}/${e.slug}`)) : update(ref(db, `${base}/${e.slug}`), { page: null, updatedAt: serverTimestamp() })).catch(fail);
+  }
+  function decrease(e) {
+    const r = rec(e); if (!r) return;
+    (r.count <= 1 && !isReading(r) ? remove(ref(db, `${base}/${e.slug}`))
+      : update(ref(db, `${base}/${e.slug}`), { count: Math.max(0, r.count - 1), doneAt: r.count <= 1 ? null : r.doneAt })).catch(fail);
+  }
+
+  draw();
+  listen(base, (s, err) => {
+    if (err) { toast("Okunamadı: " + err.message, true); return; }
+    data = {};
+    s.forEach(c => { const v = c.val() || {}; data[c.key] = { page: +v.page || 0, count: +v.count || 0, doneAt: +v.doneAt || 0, updatedAt: +v.updatedAt || 0 }; });
+    draw();
+  });
 }
 
 // ============================================================= AYARLAR
