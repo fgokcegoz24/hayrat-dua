@@ -244,6 +244,12 @@ async function renameEverywhere() {
       cs.forEach(d => { if (d.hasChild(uid)) upd[`g/${gid}/contrib/${d.key}/${uid}/name`] = contribName(); });
       if (Object.keys(upd).length) update(ref(db), upd);
     }).catch(() => {});
+    // hatimlerde aldığı cüz / parçalardaki ad da güncellensin
+    get(ref(db, `g/${gid}/hatim`)).then(hs => {
+      const upd = {};
+      hs.forEach(h => { h.child("parts").forEach(p => { if (p.child("uid").val() === uid) upd[`g/${gid}/hatim/${h.key}/parts/${p.key}/name`] = store.name; }); });
+      if (Object.keys(upd).length) update(ref(db), upd);
+    }).catch(() => {});
   }
 }
 
