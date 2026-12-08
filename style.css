@@ -230,7 +230,10 @@ main { padding: 14px 14px calc(var(--safe-bottom) + 110px); max-width: 640px; ma
   background: linear-gradient(135deg, var(--primary), var(--dark));
 }
 .login-hero img { width: 96px; height: 96px; border-radius: 50%; background: #fff; padding: 10px; }
-.login-hero .ar { font-family: "Ruqaa", serif; font-size: 34px; margin-top: 10px; }
+/* "es-selâmu aleyküm": e-Kalem Arabi ile çizilmiş görsel; rengi maske ile verilir */
+.selam { width: 210px; aspect-ratio: 1000 / 244; background: var(--primary); position: relative;
+  -webkit-mask: url("icons/selam.png") center / contain no-repeat; mask: url("icons/selam.png") center / contain no-repeat; }
+.login-hero .selam { background: #fff; width: 210px; margin: 14px auto 6px; }
 .login-hero .brand { font-size: 13px; font-weight: 700; letter-spacing: .12em; opacity: .8; }
 .login-card { background: #fff; border-radius: 26px; margin: -34px 2px 20px; padding: 20px; box-shadow: 0 10px 30px -12px rgba(0,0,0,.25); position: relative; }
 .login-card h2 { margin: 18px 0 4px; font-size: 20px; }

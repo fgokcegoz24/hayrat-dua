@@ -293,32 +293,28 @@ function groupsPage() {
 }
 
 function greetCard() {
-  // Simetrik süsleme: pastel zemin + Selçuklu yıldızı filigranı, ortada şemse, uçlarda altın yıldızlar
+  // Simetrik süsleme: pastel zemin + Selçuklu yıldızı filigranı, yazı ortada, iki yanda altın yıldızlar
   const W = 360, H = 150, cx = 180, cy = 75, G = "#C9A35A";
   const sq = (x, y, R, rot) => { let p = ""; for (let i = 0; i < 4; i++) { const a = (rot + 45 + i * 90) * Math.PI / 180; p += (i ? "L" : "M") + (x + R * Math.cos(a)).toFixed(1) + "," + (y + R * Math.sin(a)).toFixed(1); } return p + "Z"; };
   const sel = (x, y, R) => sq(x, y, R, 0) + sq(x, y, R, 45);
   const star = (x, y, R, r) => { let p = ""; for (let i = 0; i < 16; i++) { const a = (-90 + i * 22.5) * Math.PI / 180, rr = i % 2 ? r : R; p += (i ? "L" : "M") + (x + rr * Math.cos(a)).toFixed(1) + "," + (y + rr * Math.sin(a)).toFixed(1); } return p + "Z"; };
-  const cart = (hw, hh) => `M${cx - hw},${cy} C${cx - hw * .7},${cy - hh * .15} ${cx - hw * .55},${cy - hh} ${cx},${cy - hh} C${cx + hw * .55},${cy - hh} ${cx + hw * .7},${cy - hh * .15} ${cx + hw},${cy} C${cx + hw * .7},${cy + hh * .15} ${cx + hw * .55},${cy + hh} ${cx},${cy + hh} C${cx - hw * .55},${cy + hh} ${cx - hw * .7},${cy + hh * .15} ${cx - hw},${cy}Z`;
   let pat = "";
   const st = 34;
   for (let j = -2; j <= 2; j++) for (let i = -7; i <= 7; i++) pat += sel(cx + i * st + (j % 2 ? st / 2 : 0), cy + j * st * .86, st * .4);
-  const hw = W * .36, hh = H * .34, sr = H * .17;
+  const hw = W * .35, sr = H * .14;
   const gs = x => `<path d="${sq(x, cy, sr, 0)}${sq(x, cy, sr, 45)}" fill="var(--soft)"/><path d="${sel(x, cy, sr)}" fill="none" stroke="${G}" stroke-width="1.5" stroke-opacity=".86"/>
     <path d="${sel(x, cy, sr * .52)}" fill="none" stroke="${G}" stroke-opacity=".55"/><circle cx="${x}" cy="${cy}" r="${sr * .13}" fill="${G}"/>`;
   return `<div class="greet"><svg class="orn" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
     <defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="var(--soft)"/><stop offset=".3" stop-color="#FBF4E6"/><stop offset=".5" stop-color="#F6E4E6"/><stop offset=".7" stop-color="#FBF4E6"/><stop offset="1" stop-color="var(--soft)"/></linearGradient>
-      <radialGradient id="gl"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <radialGradient id="gl"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
       <clipPath id="gc"><rect width="${W}" height="${H}" rx="26"/></clipPath></defs>
     <g clip-path="url(#gc)"><rect width="${W}" height="${H}" fill="url(#gg)"/><ellipse cx="${cx}" cy="${cy}" rx="170" ry="110" fill="url(#gl)"/>
       <path d="${pat}" fill="none" stroke="var(--primary)" stroke-opacity=".09" stroke-width="1"/></g>
     <rect x="7" y="7" width="${W - 14}" height="${H - 14}" rx="20" fill="none" stroke="${G}" stroke-opacity=".66" stroke-width="1.4"/>
     <rect x="11" y="11" width="${W - 22}" height="${H - 22}" rx="16" fill="none" stroke="var(--primary)" stroke-opacity=".18"/>
-    <path d="${cart(hw, hh)}" fill="#fff" fill-opacity=".66" stroke="${G}" stroke-width="1.6" stroke-opacity=".86"/>
-    <path d="${cart(hw - 6, hh - 5)}" fill="none" stroke="${G}" stroke-opacity=".47"/>
     ${gs(cx - hw - sr * .55)}${gs(cx + hw + sr * .55)}
-    <path d="${star(cx, cy - hh - 4, 5, 2.4)}${star(cx, cy + hh + 4, 5, 2.4)}" fill="${G}"/>
     <path d="${star(22, 22, 6, 3)}${star(W - 22, 22, 6, 3)}${star(22, H - 22, 6, 3)}${star(W - 22, H - 22, 6, 3)}" fill="${G}" fill-opacity=".66"/>
-  </svg><div class="ar">السلام عليكم</div></div>`;
+  </svg><div class="selam" role="img" aria-label="Esselâmu aleyküm"></div></div>`;
 }
 
 let canCreate = false;
@@ -1179,8 +1175,20 @@ function yaziPage() {
     const primary = css.getPropertyValue("--primary").trim(), dark = css.getPropertyValue("--dark").trim(), soft = css.getPropertyValue("--soft").trim();
     const rr = (x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
     c.fillStyle = "#FBFAF7"; c.fillRect(0, 0, W, H);
-    const g = c.createLinearGradient(48, 48, W - 48, 470); g.addColorStop(0, primary); g.addColorStop(1, dark);
-    c.fillStyle = g; rr(48, 48, W - 96, 422, 48); c.fill();
+    // başlık: ekrandaki üst kartlarla (.hero.motif) aynı degrade + Selçuklu yıldızı filigranı
+    const g = c.createLinearGradient(48, 48, 48 + (W - 96) * .35, 470);
+    g.addColorStop(0, primary); g.addColorStop(.55, mix(primary, dark, .6)); g.addColorStop(1, dark + "CD");
+    c.save(); rr(48, 48, W - 96, 422, 48); c.clip();
+    c.fillStyle = g; c.fillRect(48, 48, W - 96, 422);
+    const sel = (x, y, R) => { for (const rot of [0, 45]) { c.beginPath(); for (let i = 0; i < 4; i++) { const a = (rot + 45 + i * 90) * Math.PI / 180; c[i ? "lineTo" : "moveTo"](x + R * Math.cos(a), y + R * Math.sin(a)); } c.closePath(); c.stroke(); } };
+    const k = 2.75, st = 46 * k;
+    c.strokeStyle = "rgba(255,255,255,.065)"; c.lineWidth = k;
+    for (let row = 0, y = 48 + st / 2; y < 470 + st; y += st * .86, row++) for (let x = 48 + (row % 2 ? 0 : st / 2); x < W - 48 + st; x += st) sel(x, y, st * .4);
+    const big = 422 * .62, bx = W - 48 - big * .35, by = 48 + 422 * .48;
+    c.strokeStyle = "rgba(255,255,255,.12)"; c.lineWidth = 2 * k; sel(bx, by, big);
+    c.strokeStyle = "rgba(255,255,255,.09)"; c.lineWidth = 1.4 * k; sel(bx, by, big * .66); sel(bx, by, big * .36);
+    c.beginPath(); c.arc(bx, by, big * .12, 0, 7); c.stroke();
+    c.restore();
     const logo = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = "icons/hayrat_logo.png"; });
     if (logo) { c.fillStyle = "#fff"; c.beginPath(); c.arc(W - 158, 158, 70, 0, 7); c.fill(); c.drawImage(logo, W - 218, 98, 120, 120); }
     c.fillStyle = "rgba(255,255,255,.75)"; c.font = "bold 30px sans-serif"; c.letterSpacing = "4px"; c.fillText("OSMANLICA YAZI TAKİBİ", 96, 130);
@@ -1429,7 +1437,7 @@ function loginPage(mode = new URLSearchParams(location.search).get("kod") ? "reg
   $("#bar").hidden = true;
   const code0 = new URLSearchParams(location.search).get("kod") || "";
   const reg = mode === "register";
-  view.innerHTML = `<div class="login-hero"><img src="icons/hayrat_logo.png" alt=""><div class="ar">السلام عليكم</div><div class="brand">HAYRAT DUA</div></div>
+  view.innerHTML = `<div class="login-hero"><img src="icons/hayrat_logo.png" alt=""><div class="selam" role="img" aria-label="Esselâmu aleyküm"></div><div class="brand">HAYRAT DUA</div></div>
     <div class="login-card">
       <div class="seg"><button class="${reg ? "" : "on"}" id="tl">Giriş yap</button><button class="${reg ? "on" : ""}" id="tr">Kayıt ol</button></div>
       <h2>${reg ? "Kayıt ol" : "Hoş geldiniz"}</h2>
