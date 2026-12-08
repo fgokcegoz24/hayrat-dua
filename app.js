@@ -987,12 +987,17 @@ function counterPage(gid, id) {
   function add(n) {
     if (!d) return;
     const b = `g/${gid}`, nm = contribName();
-    update(ref(db), {
+    const m = {
       [`${b}/duas/${id}/count`]: increment(n),
       [`${b}/contrib/${id}/${uid}/count`]: increment(n), [`${b}/contrib/${id}/${uid}/name`]: nm,
-      [`${b}/rc/${id}/${d.rounds}/${uid}/count`]: increment(n), [`${b}/rc/${id}/${d.rounds}/${uid}/name`]: nm,
       [`${b}/stats/${id}/${dayKey()}`]: increment(n),
-    });
+    };
+    // hedefe kadar olan kısım bu tura, hedefi aşan kısım bir sonraki tura (yeni tura aktarılınca kaybolmasın)
+    const here = d.target > 0 ? Math.min(n, Math.max(0, d.target - d.count)) : n;
+    for (const [r, k] of [[d.rounds, here], [d.rounds + 1, n - here]]) if (k > 0) {
+      m[`${b}/rc/${id}/${r}/${uid}/count`] = increment(k); m[`${b}/rc/${id}/${r}/${uid}/name`] = nm;
+    }
+    update(ref(db), m);
     sessionAdded += n;
     store.setSession(gid, id, store.session(gid, id) + n); drawSession();
     if (n > 1) toast(`${fmt(n)} okuma eklendi. Allah kabul etsin.`);
@@ -1001,9 +1006,17 @@ function counterPage(gid, id) {
   function undo() {
     if (!d || mine <= 0 || d.count <= 0) return toast("Geri alınacak okumanız yok", true);
     const b = `g/${gid}`, m = { [`${b}/duas/${id}/count`]: increment(-1), [`${b}/contrib/${id}/${uid}/count`]: increment(-1) };
-    if (roundMine > 0) m[`${b}/rc/${id}/${d.rounds}/${uid}/count`] = increment(-1);
     if (sessionAdded > 0) { m[`${b}/stats/${id}/${dayKey()}`] = increment(-1); sessionAdded--; }
-    update(ref(db), m);
+    const cur = `${b}/rc/${id}/${d.rounds}/${uid}/count`;
+    if (d.target > 0 && d.count > d.target) {
+      // sayaç hedefin üstünde: son okuma bir sonraki tura yazılmıştı, oradan düş
+      const nxt = `${b}/rc/${id}/${d.rounds + 1}/${uid}/count`;
+      get(ref(db, nxt)).then(s => { if ((s.val() || 0) > 0) m[nxt] = increment(-1); else if (roundMine > 0) m[cur] = increment(-1); })
+        .catch(() => {}).finally(() => update(ref(db), m));
+    } else {
+      if (roundMine > 0) m[cur] = increment(-1);
+      update(ref(db), m);
+    }
     store.setSession(gid, id, store.session(gid, id) - 1); drawSession();
     toast("1 okuma geri alındı");
   }
