@@ -92,6 +92,7 @@ const I = {
   trash: '<svg viewBox="0 0 24 24"><path d="M15 16h4v2h-4zm0-8h7v2h-7zm0 4h6v2h-6zM3 18a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V8H3v10zM14 5h-3l-1-1H6L5 5H2v2h12z"/></svg>',
   ok: '<svg viewBox="0 0 24 24"><path fill="#5FD38D" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>',
   search: '<svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>',
+  report: '<svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>',
   book: '<svg viewBox="0 0 24 24"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>',
   tick: '<svg viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>',
   warn: '<svg viewBox="0 0 24 24"><path fill="#F2B84B" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>',
@@ -212,6 +213,7 @@ function route() {
   document.body.classList.toggle("counter-page", p[0] === "g" && p[2] === "d");
   if (p[0] === "g" && p[1] && p[2] === "d" && p[3]) return counterPage(p[1], p[3]);
   if (p[0] === "g" && p[1] && p[2] === "h" && p[3]) return hatimPage(p[1], p[3]);
+  if (p[0] === "g" && p[1] && p[2] === "hafta") return weeklyPage(p[1]);
   if (p[0] === "g" && p[1]) return duasPage(p[1]);
   if (p[0] === "settings") return settingsPage();
   if (p[0] === "yazi") return yaziPage();
@@ -381,7 +383,7 @@ function shareInvite(groupName, code) {
 // ============================================================= DUA LİSTESİ
 function duasPage(gid) {
   store.lastGroup = gid;
-  setBar("Grup", { back: () => { store.lastGroup = null; go("#/"); }, actions: `<button class="icon-btn" id="sh" aria-label="Davet">${I.share}</button><button class="icon-btn" id="mm" aria-label="Menü">${I.more}</button>` });
+  setBar("Grup", { back: () => { store.lastGroup = null; go("#/"); }, actions: `<button class="icon-btn" id="sh" aria-label="Davet">${I.share}</button><button class="icon-btn" id="wk" aria-label="Haftalık hatim raporu" title="Haftalık hatim raporu" hidden>${I.report}</button><button class="icon-btn" id="mm" aria-label="Menü">${I.more}</button>` });
   let info = {}, members = 0, duas = [], hatims = [], online = {}, memberList = [], owner = "", admins = new Set(), globalOwner = false;
   get(ref(db, `owners/${uid}`)).then(s => { globalOwner = s.exists(); draw(); }).catch(() => {});
   const isAdmin = u => u === owner || admins.has(u);
@@ -402,6 +404,7 @@ function duasPage(gid) {
     view.querySelectorAll("[data-d]").forEach(el => (el.onclick = () => go(`#/g/${gid}/d/${el.dataset.d}`)));
     view.querySelectorAll("[data-h]").forEach(el => (el.onclick = () => go(`#/g/${gid}/h/${el.dataset.h}`)));
     $("#inv").onclick = () => shareInvite(info.name, info.code);
+    $("#wk").hidden = !hatims.some(isQuranHatim);
     if ($("#fab")) $("#fab").onclick = () => addChooser(gid);
   };
   const entries = () => [...duas.map(d => ({ d, at: d.createdAt })), ...hatims.map(h => ({ h, at: h.createdAt }))].sort((a, b) => a.at - b.at);
@@ -411,6 +414,7 @@ function duasPage(gid) {
     return (duas.length && hatims.length ? "DUALAR VE HATİMLER" : hatims.length ? "HATİMLER" : "DUALAR") + " · " + n;
   };
   $("#sh").onclick = () => shareInvite(info.name, info.code);
+  $("#wk").onclick = () => go(`#/g/${gid}/hafta`);
   $("#mm").onclick = () => {
     const items = [{ icon: I.people, title: "Üyeler ve yöneticiler", desc: `${memberList.length} kişi`, run: showMembers }];
     if (isAdmin(uid)) items.push({ icon: I.edit, title: "Grup adını değiştir", desc: "Yeni ad bütün üyelerde görünür", run: renameGroup });
@@ -562,6 +566,9 @@ function duaForm(gid) {
 // Android ile aynı veri: g/{gid}/hatim/{hid} = { kind, title, intent, deadline, round, createdBy, createdAt,
 //   parts/{1..N} = { uid, name, read, at }, log/{round}/at }. round = okunan hatmin sırası (1'den başlar).
 const CUZ = 30, KIND_QURAN = "quran", KIND_CEVSEN = "cevsen";
+/** Parçalı Kur'an hatmi: her cüz iki parça (sh. 1–10 ve 11–20) → 60 parça. */
+const KIND_QURAN_PART = "quranpart", QURAN_PARTS = 60;
+const partCuz = i => Math.floor((i + 1) / 2), partPages = i => (i % 2 === 1 ? "Sh. 1–10" : "Sh. 11–20");
 /** Cevşenü'l-Kebîr parçaları (sıra Android ile aynı). [başlık, kısım, not] */
 const CEVSEN = [
   ["Fâtiha Sûresi"], ["Elif, Lâm, Mîm"], ["Âyetü'l-Kürsî"], ["Bakara Sûresi'nden"], ["Kehf Sûresi"], ["Yâ-Sîn Sûresi"],
@@ -581,7 +588,7 @@ const CEVSEN = [
   ["Kasîde-i Celcelûtiye", 1, "sh. 1–7"], ["Kasîde-i Celcelûtiye", 2, "sh. 8–13"],
   ["Münâcâtlar"],
 ];
-const totalParts = kind => (kind === KIND_CEVSEN ? CEVSEN.length : CUZ);
+const totalParts = kind => (kind === KIND_CEVSEN ? CEVSEN.length : kind === KIND_QURAN_PART ? QURAN_PARTS : CUZ);
 const TR_DATE = ms => new Date(ms).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
 
 function toHatim(s) {
@@ -592,17 +599,26 @@ function toHatim(s) {
   }
   const kind = v.kind || KIND_QURAN, total = totalParts(kind), list = Object.values(parts);
   const readCount = list.filter(p => p.read).length;
+  // bitiş anları: geçmiş turlar (log/{tur}: done = son parçanın okunduğu an, yoksa at) + şu an bitmiş olan
+  const completions = Object.values(v.log || {}).map(l => (l && (l.done || l.at)) || 0).filter(t => t > 0);
+  if (readCount >= total && list.length) { const last = Math.max(...list.map(p => p.at || 0)); if (last > 0) completions.push(last); }
   return { id: s.key, kind, title: v.title || "Hatm-i Şerif", intent: v.intent || "", deadline: v.deadline || 0,
     round: Math.max(1, v.round || 1), createdBy: v.createdBy || "", createdAt: v.createdAt || 0, parts,
-    isCevsen: kind === KIND_CEVSEN, total, unit: kind === KIND_CEVSEN ? "parça" : "cüz",
-    readCount, takenCount: list.length - readCount, finished: readCount >= total };
+    isCevsen: kind === KIND_CEVSEN, isPart: kind === KIND_QURAN_PART, isList: kind === KIND_CEVSEN || kind === KIND_QURAN_PART,
+    total, unit: kind === KIND_QURAN ? "cüz" : "parça",
+    readCount, takenCount: list.length - readCount, finished: readCount >= total, completions };
 }
 /** "7. cüz" ya da "Evrâd-ı Kudsiye (Kısım 1)" */
 function partLabel(h, i) {
+  if (h.isPart) return `${partCuz(i)}. Cüz (${partPages(i)})`;
   if (!h.isCevsen) return `${i}. cüz`;
   const p = CEVSEN[i - 1];
   return p ? (p[1] ? `${p[0]} (Kısım ${p[1]})` : p[0]) : `${i}. parça`;
 }
+/** Listedeki satır: [başlık, kısım, not] */
+const listPart = (h, i) => (h.isPart ? [`${partCuz(i)}. Cüz`, 0, partPages(i)] : CEVSEN[i - 1]);
+/** Rozetteki numara: parçalı hatimde cüz numarası */
+const partBadge = (h, i) => (h.isPart ? partCuz(i) : i);
 function deadlineLine(h) {
   if (!h.deadline) return "";
   const days = Math.floor((h.deadline - Date.now()) / 864e5);
@@ -625,25 +641,27 @@ function hatimCard(h) {
 
 /** "Ekle" düğmesi: Dua / Kur'an hatmi / Cevşen hatmi */
 function addChooser(gid) {
-  const opt = (id, type, title) => `<button class="opt tinted" id="${id}" style="${TYPE_STYLE[type]}"><div class="badge sm">${I.add}</div><div class="grow"><div class="t">${title}</div></div></button>`;
+  const opt = (id, type, title, desc = "") => `<button class="opt tinted" id="${id}" style="${TYPE_STYLE[type]}"><div class="badge sm">${I.add}</div><div class="grow"><div class="t">${title}</div>${desc ? `<div class="d">${desc}</div>` : ""}</div></button>`;
   const sh = sheet(`<h2>Ekle</h2><p class="s">Gruba ne eklemek istersiniz?</p>
-    ${opt("a1", "dua", "Dua / Zikir")}${opt("a2", "quran", "Kur'ân-ı Kerîm Hatmi")}${opt("a3", "cevsen", "Cevşenü'l-Kebîr Hatmi")}`);
+    ${opt("a1", "dua", "Dua / Zikir")}${opt("a2", "quran", "Kur'ân-ı Kerîm Hatmi")}${opt("a4", "quran", "Parçalı Kur'ân-ı Kerîm Hatmi", "Her cüz iki parça: sh. 1–10 ve 11–20")}${opt("a3", "cevsen", "Cevşenü'l-Kebîr Hatmi")}`);
   const later = f => () => { closeSheet(); setTimeout(f, 60); };
   $("#a1", sh).onclick = later(() => duaForm(gid));
   $("#a2", sh).onclick = later(() => hatimForm(gid, KIND_QURAN));
   $("#a3", sh).onclick = later(() => hatimForm(gid, KIND_CEVSEN));
+  $("#a4", sh).onclick = later(() => hatimForm(gid, KIND_QURAN_PART));
 }
 
 /** Yeni hatim / düzenleme formu. */
 function hatimForm(gid, kind, h = null) {
-  const cevsen = kind === KIND_CEVSEN;
+  const cevsen = kind === KIND_CEVSEN, part = kind === KIND_QURAN_PART;
   const pad = n => String(n).padStart(2, "0");
   const dval = ms => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
   const info = cevsen
     ? `${CEVSEN.length} parça (uzun bölümler kısımlara ayrıldı). Her üye okumak istediği parçaları kendisi seçer, okuyunca işaretler. Hepsi bitince hatim tamamlanır.`
+    : part ? "60 parça: her cüz iki parçaya bölündü (sh. 1–10 ve sh. 11–20). Her üye okumak istediği parçaları kendisi seçer, okuyunca işaretler. Hepsi bitince hatim tamamlanır."
     : "30 cüz. Her üye okumak istediği cüzü kendisi seçer, okuyunca işaretler. 30 cüz bitince hatim tamamlanır.";
-  const sh = sheet(`<h2>${h ? "Hatmi düzenle" : cevsen ? "Cevşenü'l-Kebîr hatmi" : "Kur'ân-ı Kerim hatmi"}</h2>
-    <input class="field" id="ht" placeholder="Başlık" value="${esc(h ? h.title : cevsen ? "Cevşenü'l-Kebîr Hatmi" : "Hatm-i Şerif")}">
+  const sh = sheet(`<h2>${h ? "Hatmi düzenle" : cevsen ? "Cevşenü'l-Kebîr hatmi" : part ? "Parçalı Kur'ân hatmi" : "Kur'ân-ı Kerim hatmi"}</h2>
+    <input class="field" id="ht" placeholder="Başlık" value="${esc(h ? h.title : cevsen ? "Cevşenü'l-Kebîr Hatmi" : part ? "Parçalı Hatm-i Şerif" : "Hatm-i Şerif")}">
     <input class="field" id="hi" placeholder="Niyet (isteğe bağlı)" value="${esc(h?.intent || "")}">
     <label class="date-row"><span>Son tarih <small>(isteğe bağlı)</small></span>
       <input type="date" id="hd" min="${dval(Date.now())}" value="${h?.deadline ? dval(h.deadline) : ""}"></label>
@@ -710,11 +728,11 @@ function hatimPage(gid, hid) {
     $("#hstats").innerHTML = `${h.takenCount} okunacak · ${free} boş${h.round > 1 ? `<br>${h.round - 1} hatim tamamlandı` : ""}`;
     const dl = deadlineLine(h); $("#hdl").textContent = dl; $("#hdl").hidden = !dl;
     $("#hdone").hidden = !h.finished;
-    $("#hdonemsg").textContent = h.isCevsen ? "Bütün parçalar okundu. Allah kabul etsin." : "30 cüzün hepsi okundu. Allah kabul etsin.";
+    $("#hdonemsg").textContent = h.isList ? "Bütün parçalar okundu. Allah kabul etsin." : "30 cüzün hepsi okundu. Allah kabul etsin.";
     $("#hhint").hidden = h.finished;
-    $("#hlegend").hidden = $("#hgrid").hidden = h.isCevsen;
-    $("#hfilter").hidden = $("#hlist").hidden = !h.isCevsen;
-    if (h.isCevsen) {
+    $("#hlegend").hidden = $("#hgrid").hidden = h.isList;
+    $("#hfilter").hidden = $("#hlist").hidden = !h.isList;
+    if (h.isList) {
       $("#hhint").textContent = "Okumak istediğiniz parçaları işaretleyin, sonra alttaki düğmeyle alın.";
       for (const i of [...selected]) if (h.parts[i]) selected.delete(i);
       renderFilter(); renderList(); renderSelectBar();
@@ -741,20 +759,40 @@ function hatimPage(gid, hid) {
       shown.push(i);
     }
     const box = $("#hlist");
+    if (shown.length && h.isPart) return renderHalves(box, shown);
     if (!shown.length) { box.innerHTML = `<div class="empty" style="padding:28px">${filter === 2 ? "Henüz parça almadınız." : "Boş parça kalmadı."}</div>`; return; }
     box.innerHTML = shown.map(i => {
-      const [title, kisim, note] = CEVSEN[i - 1], p = h.parts[i], mine = p?.uid === uid, sel = selected.has(i);
+      const [title, kisim, note] = listPart(h, i), p = h.parts[i], mine = p?.uid === uid, sel = selected.has(i);
       const status = !p ? (sel ? "Seçildi" : "Boş") : mine ? (p.read ? "Okudunuz" : "Sizde") : p.read ? `${p.name} okudu` : `${p.name} okuyor`;
       const stCls = (!p && !sel) || p?.read ? "" : "on";
       const cls = ["prow", sel ? "sel" : "", mine && !p.read ? "minep" : ""].join(" ");
       const right = !p ? `<span class="pick ${sel ? "on" : ""}">${sel ? "✓" : ""}</span>`
         : mine && !p.read ? `<button class="okbtn" data-ok="${i}">Okudum</button>` : "";
-      return `<div class="${cls}" data-p="${i}"><span class="pnum ${p?.read ? "read" : ""}">${p?.read ? "✓" : i}</span>
+      return `<div class="${cls}" data-p="${i}"><span class="pnum ${p?.read ? "read" : ""}">${p?.read ? "✓" : partBadge(h, i)}</span>
         <div class="grow"><div class="pt">${esc(title)}${kisim ? ` <span class="kisim">(Kısım ${kisim})</span>` : ""}</div>
         <div class="ps ${stCls}">${note ? esc(note) + " · " : ""}${esc(status)}</div></div>${right}</div>`;
     }).join("");
     box.querySelectorAll("[data-p]").forEach(el => (el.onclick = () => tapPart(+el.dataset.p)));
     box.querySelectorAll("[data-ok]").forEach(b => (b.onclick = e => { e.stopPropagation(); markRead(+b.dataset.ok, true); }));
+  }
+  // ---- Parçalı hatim: her satırda bir cüz, solda Sh. 1–10, sağda Sh. 11–20
+  function renderHalves(box, shown) {
+    const cell = i => {
+      const p = h.parts[i], mine = p?.uid === uid, sel = selected.has(i), read = p?.read === true;
+      const status = !p ? (sel ? "Seçildi" : "Boş") : mine ? (read ? "Okudunuz" : "Sizde") : `${p.name} ${read ? "okudu" : "okuyor"}`;
+      const cls = ["half", read ? "read" : "", sel ? "sel" : "", p && !read ? "taken" : "", mine && !read ? "minep" : ""].join(" ");
+      const mark = !p || read ? `<i class="hmark">${sel || read ? "✓" : ""}</i>` : "";
+      return `<div class="${cls}" data-p="${i}"><div class="grow"><b>${partPages(i)}</b><span>${esc(status)}</span></div>${mark}</div>`;
+    };
+    const cuzs = [...new Set(shown.map(partCuz))];
+    box.innerHTML = cuzs.map(c => {
+      const a = 2 * c - 1, b = 2 * c, readN = [a, b].filter(i => h.parts[i]?.read).length, both = readN === 2;
+      const bar = i => `<i class="${h.parts[i]?.read ? "r" : h.parts[i] ? "t" : ""}"></i>`;
+      return `<div class="ccard${both ? " done" : ""}"><div class="chead"><span class="pnum sm ${both ? "read" : ""}">${both ? "✓" : c}</span>
+        <b class="grow">${c}. Cüz</b><span class="cbars">${bar(a)}${bar(b)}</span><span class="cprog${readN ? " on" : ""}">${both ? "Okundu" : readN + "/2"}</span></div>
+        <div class="chalves">${cell(a)}${cell(b)}</div></div>`;
+    }).join("");
+    box.querySelectorAll("[data-p]").forEach(el => (el.onclick = () => tapPart(+el.dataset.p)));
   }
   function renderSelectBar() {
     $("#hsel").hidden = !selected.size;
@@ -824,7 +862,7 @@ function hatimPage(gid, hid) {
   // ---- ortak işlemler
   function partActions(i) {
     const p = h.parts[i]; if (!p) return;
-    const mine = p.uid === uid, obj = h.isCevsen ? "Parçayı" : "Cüzü";
+    const mine = p.uid === uid, obj = h.isList ? "Parçayı" : "Cüzü";
     const items = [p.read
       ? { icon: I.refresh, title: "Okunmadı olarak işaretle", desc: "Yanlışlıkla işaretlendiyse geri alın.", run: () => markRead(i, false) }
       : { icon: I.check, title: "Okundu olarak işaretle", desc: mine ? `${obj} okudunuz.` : `${p.name} okudu olarak işaretlenir.`, run: () => markRead(i, true) },
@@ -832,8 +870,8 @@ function hatimPage(gid, hid) {
         desc: mine ? "Başka biri alabilsin diye boşa çıkar." : `${p.name} bunu artık okumayacak.`,
         run: () => remove(ref(db, partPath(i))).catch(e => toast("Bırakılamadı: " + e.message, true)) }];
     const sub = mine ? (p.read ? "Okudunuz" : "Sizde") : `${p.name} ${p.read ? "okudu" : "okuyor"}`;
-    menuSheet(`<div class="row" style="margin-top:16px"><div class="badge"><b style="color:var(--primary);font-size:18px">${i}</b></div>
-      <div class="grow"><h2 style="margin:0">${esc(h.isCevsen ? partLabel(h, i) : `${i}. Cüz`)}</h2><p class="s">${esc(sub)}</p></div></div>`, items);
+    menuSheet(`<div class="row" style="margin-top:16px"><div class="badge"><b style="color:var(--primary);font-size:18px">${partBadge(h, i)}</b></div>
+      <div class="grow"><h2 style="margin:0">${esc(h.isList ? partLabel(h, i).replace(/^./, c => c.toLocaleUpperCase("tr")) : `${i}. Cüz`)}</h2><p class="s">${esc(sub)}</p></div></div>`, items);
   }
   function markRead(i, read) {
     if (read) iJustRead = true;
@@ -844,7 +882,7 @@ function hatimPage(gid, hid) {
   function celebrate() {
     navigator.vibrate?.(400);
     confirmSheet({ title: "Hatim tamamlandı", emoji: "🤲",
-      msg: `"${h.title}" — ${h.isCevsen ? "bütün parçalar" : "30 cüzün hepsi"} okundu. Allah kabul etsin.`,
+      msg: `"${h.title}" — ${h.isList ? "bütün parçalar" : "30 cüzün hepsi"} okundu. Allah kabul etsin.`,
       ok: "Yeni hatme başla", cancel: "Kapat", onOk: newRound });
   }
   async function newRound() {
@@ -854,7 +892,8 @@ function hatimPage(gid, hid) {
         const read = Object.values(cur.parts || {}).filter(p => p && p.read === true).length;
         if (read < totalParts(cur.kind || KIND_QURAN)) return undefined;
         const round = cur.round || 1;
-        cur.log = cur.log || {}; cur.log[round] = { at: Date.now() };
+        const done = Math.max(0, ...Object.values(cur.parts || {}).map(p => (p && p.at) || 0));
+        cur.log = cur.log || {}; cur.log[round] = done > 0 ? { at: Date.now(), done } : { at: Date.now() };
         cur.round = round + 1; cur.parts = null;
         return cur;
       });
@@ -863,7 +902,7 @@ function hatimPage(gid, hid) {
   }
   function resetParts() {
     confirmSheet({ title: "Dağılım sıfırlansın mı?", danger: true, ok: "Sıfırla",
-      msg: `Bu hatimdeki bütün ${h.isCevsen ? "parçalar" : "cüzler"} boşa çıkar (okunanlar dahil). Tamamlanan hatim sayısı değişmez.`,
+      msg: `Bu hatimdeki bütün ${h.isList ? "parçalar" : "cüzler"} boşa çıkar (okunanlar dahil). Tamamlanan hatim sayısı değişmez.`,
       onOk: () => remove(ref(db, `g/${gid}/hatim/${hid}/parts`)).catch(e => toast("Sıfırlanamadı: " + e.message, true)) });
   }
   function deleteHatim() {
@@ -1238,6 +1277,127 @@ function yaziPage() {
       file = new File([blob], base + ".png", { type: "image/png" });
     }
     // Telefonun paylaşım menüsü (WhatsApp vb.); desteklenmezse dosyayı indir
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], text }); return; } catch (e) { if (e.name === "AbortError") return; }
+    }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+    toast("Rapor indirildi; WhatsApp'tan ekleyerek gönderebilirsiniz");
+  }
+}
+
+// ============================================================= HAFTALIK HATİM RAPORU
+// Cuma 12:00'den bir sonraki cuma 12:00'ye kadar tamamlanan Kur'an hatimleri (30 cüzlük ve parçalı).
+const WEEK = 7 * 864e5;
+/** t anını içeren haftanın başı: en son cuma 12:00 */
+function weekStart(t) {
+  const d = new Date(t);
+  d.setDate(d.getDate() - ((d.getDay() - 5 + 7) % 7)); d.setHours(12, 0, 0, 0);
+  if (d.getTime() > t) d.setDate(d.getDate() - 7);
+  return d.getTime();
+}
+const isQuranHatim = h => h.kind === KIND_QURAN || h.kind === KIND_QURAN_PART;
+const hatimType = h => (h.isPart ? "Parçalı · 60 parça" : "30 cüz");
+/** [st, st+7 gün) içinde tamamlananlar: [hatim, bitiş anları] */
+const weekCompleted = (hatims, st) => hatims.filter(isQuranHatim)
+  .map(h => [h, h.completions.filter(t => t >= st && t < st + WEEK).sort((a, b) => a - b)])
+  .filter(([, t]) => t.length).sort((a, b) => b[1][b[1].length - 1] - a[1][a[1].length - 1]);
+const dayMonth = t => new Date(t).toLocaleDateString("tr-TR", { day: "numeric", month: "long" });
+function weekRange(st) {
+  const a = new Date(st), b = new Date(st + WEEK);
+  return a.getMonth() === b.getMonth() ? `${a.getDate()} – ${dayMonth(b)}` : `${dayMonth(a)} – ${dayMonth(b)}`;
+}
+const weekLong = st => `${TR_DATE(st)} Cuma 12:00 – ${TR_DATE(st + WEEK)} Cuma 12:00`;
+const whenShort = t => { const d = new Date(t);
+  return `${d.getDate()} ${d.toLocaleDateString("tr-TR", { month: "short" })} ${d.toLocaleDateString("tr-TR", { weekday: "short" })} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+
+function weeklyPage(gid) {
+  setBar("Haftalık hatim raporu", { back: () => go(`#/g/${gid}`), actions: `<button class="icon-btn" id="wsh" aria-label="Paylaş">${I.share}</button>` });
+  let hatims = [], loaded = false, week = 0, gname = "";
+  const start = () => weekStart(Date.now()) - week * WEEK;
+  view.innerHTML = `<div class="weekly">
+    <div class="hero motif"><div class="label">TAMAMLANAN HATİM</div><div class="big" id="wn">…</div><div class="osub" id="wr"></div></div>
+    <div class="wnav"><button id="wp" aria-label="Önceki hafta">‹</button><b id="wt"></b><button id="wx" aria-label="Sonraki hafta">›</button></div>
+    <div id="wb"></div>
+    <p class="onote">Hafta, cuma 12:00'den bir sonraki cuma 12:00'ye kadar sayılır. Yalnız Kur'ân-ı Kerîm hatimleri (30 cüzlük ve parçalı) dahildir.</p></div>`;
+  $("#wp").onclick = () => { week++; draw(); };
+  $("#wx").onclick = () => { if (week) { week--; draw(); } };
+  $("#wsh").onclick = () => { if (loaded) share(); };
+  const sub = h => hatimType(h) + (h.intent ? " · " + h.intent : "");
+  const row = (h, line, n) => `<div class="card tap row wrow${n ? " done" : ""}" data-h="${h.id}"><img src="icons/quran.png" alt="">
+    <div class="grow"><div class="name">${esc(h.title)}</div><div class="sub">${esc(sub(h))}</div><div class="wl">${esc(line)}</div></div>
+    ${n ? `<span class="wcount">${n}</span>` : ""}</div>`;
+  function draw() {
+    const st = start(), done = weekCompleted(hatims, st), n = done.reduce((a, [, t]) => a + t.length, 0);
+    $("#wn").textContent = loaded ? n : "…";
+    $("#wr").textContent = weekLong(st);
+    $("#wt").textContent = (week === 0 ? "Bu hafta · " : week === 1 ? "Geçen hafta · " : "") + weekRange(st);
+    $("#wx").disabled = week === 0;
+    if (!loaded) return;
+    let html = `<div class="section">TAMAMLANANLAR · ${n}</div>`;
+    html += done.length ? done.map(([h, t]) => row(h, t.map(whenShort).join(" · "), t.length)).join("")
+      : `<div class="empty" style="padding:22px 10px 10px">${week ? "Bu hafta tamamlanan hatim yok." : "Bu hafta henüz tamamlanan hatim yok."}</div>`;
+    if (week === 0) {
+      const going = hatims.filter(h => isQuranHatim(h) && !h.finished).sort((a, b) => b.readCount / b.total - a.readCount / a.total);
+      if (going.length) html += `<div class="section">DEVAM EDENLER · ${going.length}</div>` + going.map(h =>
+        row(h, `${h.readCount}/${h.total} ${h.unit} okundu · ${h.takenCount} okunacak · ${h.total - Object.keys(h.parts).length} boş`, 0)).join("");
+    }
+    $("#wb").innerHTML = html;
+    $("#wb").querySelectorAll("[data-h]").forEach(el => (el.onclick = () => go(`#/g/${gid}/h/${el.dataset.h}`)));
+  }
+  draw();
+  get(ref(db, `groups/${gid}/info/name`)).then(s => (gname = s.val() || "")).catch(() => {});
+  listen(`g/${gid}/hatim`, s => { hatims = []; s?.forEach(c => { hatims.push(toHatim(c)); }); loaded = true; draw(); });
+
+  // ---- paylaşım görseli (Android ile aynı düzen)
+  async function share() {
+    const st = start(), done = weekCompleted(hatims, st), n = done.reduce((a, [, t]) => a + t.length, 0);
+    const Wd = 1080, rowH = 150, listTop = 560, rows = Math.max(1, done.length), H = listTop + 40 + rows * rowH + 40 + 110;
+    const cv = document.createElement("canvas"); cv.width = Wd; cv.height = H;
+    const c = cv.getContext("2d"), css = getComputedStyle(document.documentElement);
+    const primary = css.getPropertyValue("--primary").trim(), dark = css.getPropertyValue("--dark").trim();
+    const rr = (x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
+    const fit = (t, max) => { if (c.measureText(t).width <= max) return t; while (t.length > 1 && c.measureText(t + "…").width > max) t = t.slice(0, -1); return t + "…"; };
+    c.fillStyle = "#FBFAF7"; c.fillRect(0, 0, Wd, H);
+    const hh = 452;
+    const g = c.createLinearGradient(48, 48, 48 + (Wd - 96) * .35, 48 + hh);
+    g.addColorStop(0, primary); g.addColorStop(.55, mix(primary, dark, .6)); g.addColorStop(1, dark + "CD");
+    c.save(); rr(48, 48, Wd - 96, hh, 48); c.clip();
+    c.fillStyle = g; c.fillRect(48, 48, Wd - 96, hh);
+    const sel = (x, y, R) => { for (const rot of [0, 45]) { c.beginPath(); for (let i = 0; i < 4; i++) { const a = (rot + 45 + i * 90) * Math.PI / 180; c[i ? "lineTo" : "moveTo"](x + R * Math.cos(a), y + R * Math.sin(a)); } c.closePath(); c.stroke(); } };
+    const k = 2.75, stp = 46 * k;
+    c.strokeStyle = "rgba(255,255,255,.065)"; c.lineWidth = k;
+    for (let r = 0, y = 48 + stp / 2; y < 48 + hh + stp; y += stp * .86, r++) for (let x = 48 + (r % 2 ? 0 : stp / 2); x < Wd - 48 + stp; x += stp) sel(x, y, stp * .4);
+    const big = hh * .62, bx = Wd - 48 - big * .35, by = 48 + hh * .48;
+    c.strokeStyle = "rgba(255,255,255,.12)"; c.lineWidth = 2 * k; sel(bx, by, big);
+    c.strokeStyle = "rgba(255,255,255,.09)"; c.lineWidth = 1.4 * k; sel(bx, by, big * .66); sel(bx, by, big * .36);
+    c.beginPath(); c.arc(bx, by, big * .12, 0, 7); c.stroke();
+    c.restore();
+    const img = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
+    const [logo, quran] = await Promise.all([img("icons/hayrat_logo.png"), img("icons/quran.png")]);
+    if (logo) { c.fillStyle = "#fff"; c.beginPath(); c.arc(Wd - 158, 158, 70, 0, 7); c.fill(); c.drawImage(logo, Wd - 218, 98, 120, 120); }
+    c.fillStyle = "rgba(255,255,255,.75)"; c.font = "bold 30px sans-serif"; c.letterSpacing = "4px"; c.fillText("HAFTALIK HATİM RAPORU", 96, 130);
+    c.letterSpacing = "0px"; c.fillStyle = "#fff"; c.font = "bold 54px sans-serif"; c.fillText(fit(gname || "Hayrat Dua", Wd - 400), 96, 206);
+    c.fillStyle = "rgba(255,255,255,.86)"; c.font = "500 34px sans-serif"; c.fillText(weekRange(st) + " (cuma 12:00 – cuma 12:00)", 96, 262);
+    c.fillStyle = "#fff"; c.font = "500 130px sans-serif"; const nTxt = String(n); c.fillText(nTxt, 92, 48 + hh - 60);
+    const nw = c.measureText(nTxt).width; c.font = "40px sans-serif"; c.fillStyle = "rgba(255,255,255,.84)"; c.fillText("hatim tamamlandı", 92 + nw + 22, 48 + hh - 70);
+    const cardH = 40 + rows * rowH;
+    c.fillStyle = "#fff"; rr(48, listTop, Wd - 96, cardH, 44); c.fill(); c.strokeStyle = "#E3E7E4"; c.lineWidth = 3; c.stroke();
+    if (!done.length) { c.textAlign = "center"; c.fillStyle = "#6B746E"; c.font = "36px sans-serif"; c.fillText("Bu hafta tamamlanan hatim yok.", Wd / 2, listTop + 20 + rowH / 2 + 12); c.textAlign = "left"; }
+    done.forEach(([h, t], i) => {
+      const top = listTop + 20 + i * rowH;
+      if (i) { c.fillStyle = "#EEF0EE"; c.fillRect(88, top, Wd - 176, 2); }
+      if (quran) { const ih = 96, iw = ih * quran.width / quran.height; c.drawImage(quran, 92, top + (rowH - ih) / 2, iw, ih); }
+      const x = 188, maxW = Wd - 48 - 150 - x;
+      c.fillStyle = "#1F2A24"; c.font = "bold 40px sans-serif"; c.fillText(fit(h.title, maxW), x, top + 62);
+      c.fillStyle = "#6B746E"; c.font = "30px sans-serif"; c.fillText(fit(hatimType(h) + " · " + t.map(whenShort).join(", "), maxW), x, top + 108);
+      c.fillStyle = primary; c.beginPath(); c.arc(Wd - 48 - 84, top + rowH / 2, 42, 0, 7); c.fill();
+      c.fillStyle = "#fff"; c.font = "bold 40px sans-serif"; c.textAlign = "center"; c.fillText(String(t.length), Wd - 48 - 84, top + rowH / 2 + 14); c.textAlign = "left";
+    });
+    c.textAlign = "center"; c.fillStyle = "#6B746E"; c.font = "30px sans-serif"; c.fillText("Allah kabul etsin.", Wd / 2, H - 82);
+    c.font = "26px sans-serif"; c.fillText("Hayrat Dua uygulaması ile hazırlandı", Wd / 2, H - 40);
+    const blob = await new Promise(r => cv.toBlob(r, "image/png"));
+    const file = new File([blob], "haftalik-hatim.png", { type: "image/png" });
+    const text = `${weekRange(st)} haftasında ${n} hatim tamamlandı. Allah kabul etsin.`;
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file], text }); return; } catch (e) { if (e.name === "AbortError") return; }
     }
