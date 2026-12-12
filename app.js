@@ -593,22 +593,81 @@ function duaCard(d) {
     <div class="grow"><div class="name">${esc(d.name)}</div><div class="sub">${fmt(d.count)} / ${fmt(d.target)}</div></div>${I.chev}</div>`;
 }
 
-function duaForm(gid) {
-  const sh = sheet(`<h2>Yeni dua</h2>
-    <input class="field" id="n" placeholder="Dua adı (örn. Salâten Nâriye)">
-    <input class="field" id="t" inputmode="numeric" placeholder="Hedef sayı" value="1000">
-    <input class="field" id="i" placeholder="Niyet (isteğe bağlı)">
-    <div class="err"></div><button class="primary">Kaydet</button>
-    <p class="s" style="margin-top:10px">Dua görseli ve son tarih Android uygulamasından eklenebilir.</p>`);
-  $(".primary", sh).onclick = async () => {
-    const name = $("#n", sh).value.trim(), target = parseInt($("#t", sh).value, 10) || 0, intent = $("#i", sh).value.trim();
-    if (!name) return ($(".err", sh).textContent = "Ad gerekli");
-    if (target <= 0) return ($(".err", sh).textContent = "Hedef 0'dan büyük olmalı");
-    const id = push(ref(db, `g/${gid}/duas`)).key;
-    const b = `g/${gid}/duas/${id}`;
-    await update(ref(db), { [`${b}/name`]: name, [`${b}/target`]: target, [`${b}/text`]: "", [`${b}/intent`]: intent || null,
-      [`${b}/showText`]: true, [`${b}/count`]: 0, [`${b}/rounds`]: 0, [`${b}/createdBy`]: uid, [`${b}/createdAt`]: serverTimestamp() })
-      .then(() => closeSheet()).catch(e => ($(".err", sh).textContent = "Eklenemedi: " + e.message));
+/**
+ * Dua görselini Android ile aynı biçime getirir: en fazla 1080 px genişlik, beyaz zemin, JPEG,
+ * ~450 KB'ı aşmayacak kalite. Döner: base64 (önek olmadan) ya da null.
+ */
+function encodeImage(file) {
+  return new Promise(res => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      URL.revokeObjectURL(url);
+      const w = Math.min(1080, im.naturalWidth), h = Math.round(im.naturalHeight * w / im.naturalWidth);
+      const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+      const c = cv.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, w, h); c.drawImage(im, 0, 0, w, h);
+      let q = 0.85, b64;
+      do { b64 = cv.toDataURL("image/jpeg", q).split(",")[1]; q -= 0.1; } while (b64.length * 3 / 4 > 450000 && q >= 0.45);
+      res(b64);
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); res(null); };
+    im.src = url;
+  });
+}
+
+/** Dua ekleme / düzenleme formu (Android ile aynı alanlar). d verilirse düzenleme. */
+function duaForm(gid, d = null) {
+  const ymd = t => { const x = new Date(t); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
+  const sh = sheet(`<h2>${d ? "Duayı düzenle" : "Yeni dua"}</h2>
+    <input class="field" id="n" placeholder="Dua adı (örn. Salâten Nâriye)" value="${esc(d?.name || "")}">
+    <input class="field" id="t" inputmode="numeric" placeholder="Hedef sayı" value="${d ? d.target : 1000}">
+    <input class="field" id="i" placeholder="Niyet (isteğe bağlı)" value="${esc(d?.intent || "")}">
+    <label class="flabel">Son tarih (isteğe bağlı)</label>
+    <div class="row" style="gap:10px"><input class="field grow" id="dl" type="date" min="${ymd(Date.now())}" value="${d?.deadline ? ymd(d.deadline) : ""}" style="margin-top:0">
+      <button class="soft-btn" id="dlx" type="button" style="flex:0 0 auto;padding:0 16px;height:52px">Kaldır</button></div>
+    <textarea class="field" id="tx" rows="3" placeholder="Dua metni (isteğe bağlı, yazı olarak)">${esc(d?.text || "")}</textarea>
+    <input type="file" id="imf" accept="image/*" hidden>
+    <div class="row" style="gap:10px;margin-top:18px"><button class="soft-btn grow" id="imb" type="button" style="height:52px"></button>
+      <button class="soft-btn" id="imx" type="button" style="flex:0 0 auto;padding:0 16px;height:52px">Görseli kaldır</button></div>
+    <img id="imp" alt="" style="display:none;width:100%;max-height:220px;object-fit:contain;margin-top:10px;border-radius:12px;background:#fff">
+    <label class="check"><input type="checkbox" id="sw" ${d?.showText === false ? "" : "checked"}> Okurken dua metni / görseli açık gelsin</label>
+    <div class="err"></div><div class="btnrow"><button class="soft-btn" id="cx">Vazgeç</button><button class="primary" id="cy">Kaydet</button></div>`);
+  // görsel durumu: image = null değişmedi, "" kaldır, diğer = yeni base64
+  let image = null, hasImage = !!d?.hasImage;
+  const showImg = () => {
+    const nw = image && image !== "";
+    $("#imb", sh).textContent = nw ? "✓ Yeni görsel seçildi (değiştir)" : hasImage && image === null ? "✓ Görsel var (değiştir)" : "Dua görseli seç (Arapça metin)";
+    $("#imx", sh).hidden = !(nw || (hasImage && image === null));
+    const p = $("#imp", sh); p.style.display = nw ? "block" : "none"; if (nw) p.src = "data:image/jpeg;base64," + image;
+  };
+  showImg();
+  $("#imb", sh).onclick = () => $("#imf", sh).click();
+  $("#imf", sh).onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    $("#imb", sh).textContent = "Görsel hazırlanıyor…";
+    const b = await encodeImage(f);
+    if (b) image = b; else toast("Görsel okunamadı");
+    e.target.value = ""; showImg();
+  };
+  $("#imx", sh).onclick = () => { image = ""; hasImage = false; showImg(); };
+  $("#dlx", sh).onclick = () => ($("#dl", sh).value = "");
+  $("#cx", sh).onclick = closeSheet;
+  let busy = false;
+  $("#cy", sh).onclick = async () => {
+    if (busy) return;
+    const err = $(".err", sh), name = $("#n", sh).value.trim(), target = parseInt($("#t", sh).value, 10) || 0;
+    if (!name) return (err.textContent = "Ad gerekli");
+    if (target <= 0) return (err.textContent = "Hedef 0'dan büyük olmalı");
+    const dv = $("#dl", sh).value;   // son günün sonu (Android ile aynı: 23:59:59.999)
+    const deadline = dv ? new Date(+dv.slice(0, 4), +dv.slice(5, 7) - 1, +dv.slice(8, 10), 23, 59, 59, 999).getTime() : null;
+    const id = d ? d.id : push(ref(db, `g/${gid}/duas`)).key, b = `g/${gid}/duas/${id}`;
+    const m = { [`${b}/name`]: name, [`${b}/target`]: target, [`${b}/text`]: $("#tx", sh).value.trim(),
+      [`${b}/intent`]: $("#i", sh).value.trim() || null, [`${b}/deadline`]: deadline, [`${b}/showText`]: $("#sw", sh).checked };
+    if (!d) Object.assign(m, { [`${b}/count`]: 0, [`${b}/rounds`]: 0, [`${b}/createdBy`]: uid, [`${b}/createdAt`]: serverTimestamp() });
+    if (image === "") Object.assign(m, { [`g/${gid}/img/${id}`]: null, [`${b}/hasImage`]: null });
+    else if (image) Object.assign(m, { [`g/${gid}/img/${id}`]: image, [`${b}/hasImage`]: true });
+    busy = true; $("#cy", sh).disabled = true;
+    await update(ref(db), m).then(() => { closeSheet(); toast(d ? "Kaydedildi" : "Dua eklendi"); })
+      .catch(e => { err.textContent = "Kaydedilemedi: " + e.message; busy = false; $("#cy", sh).disabled = false; });
   };
 }
 
@@ -1034,6 +1093,7 @@ function counterPage(gid, id) {
     msg: `Sayaç ${fmt(d.target)} azaltılacak ve tamamlanan tur sayısı 1 artacak. Hedefin üstündeki okumalar yeni tura aktarılır.`, ok: "Başlat", onOk: newRound });
   $("#cm").onclick = () => {
     const items = [];
+    if (amAdmin() || d.createdBy === uid) items.push({ icon: I.edit, title: "Duayı düzenle", desc: "Ad, hedef, niyet, son tarih, metin ve görsel", run: () => duaForm(gid, d) });
     if (amAdmin()) {
       items.push({ icon: I.edit, title: "Sayacı düzelt", desc: "Ortak sayacı elle ayarlayın", run: fixCount });
       items.push({ icon: I.refresh, title: "Sıfırla / baştan başla", desc: "Sayaç, turlar ve okuyanlar", run: resetSheet });
