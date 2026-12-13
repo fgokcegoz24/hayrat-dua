@@ -557,6 +557,21 @@ body.has-selbar main { padding-bottom: calc(var(--safe-bottom) + 96px); }
 .wl { color: var(--primary); font-size: 13px; }
 .wstats b { font-size: 24px; }
 .wstats span { display: block; font-size: 10.5px; line-height: 1.25; margin-top: 2px; }
+/* Cuma hatmi sûre kartları */
+.scard { background: #F7F9EA; border: 1px solid #E2E9C3; border-radius: 20px; padding: 16px 14px 16px 16px; margin-top: 12px; cursor: pointer; }
+.scard.done { background: var(--soft); border-color: color-mix(in srgb, var(--primary) 43%, transparent); }
+.scard .pnum.sm { width: 32px; height: 32px; font-size: 13.5px; }
+.srow { display: flex; align-items: center; gap: 8px; }
+.srow .grow { flex: 1; min-width: 0; margin-left: 4px; }
+.srow b { font-size: 16.5px; }
+.sbar { position: relative; height: 6px; border-radius: 3px; background: #fff; margin-top: 14px; overflow: hidden; }
+.sbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; }
+.sbar i.t { background: color-mix(in srgb, var(--primary) 28%, transparent); }
+.sbar i.r { background: var(--primary); }
+.smine { color: var(--primary); font-weight: 700; font-size: 14px; margin-top: 3px; }
+.ssub { color: var(--muted); font-size: 13.5px; line-height: 1.35; margin-top: 2px; }
+.okbtn.sm { height: 40px; padding: 0 12px; font-size: 14px; border-radius: 12px; }
+.okbtn.ghost { background: #fff; color: var(--primary); border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent); }
 .wl.dates { white-space: pre-line; line-height: 1.5; margin-top: 2px; }
 .whead { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 700; color: var(--text); margin: 26px 2px 2px; }
 .whead::before { content: ""; width: 4px; height: 22px; border-radius: 2px; background: var(--primary); }
