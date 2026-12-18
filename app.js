@@ -102,12 +102,12 @@ const I = {
 
 // ------------------------------------------------------------- bildirim / alt sayfa
 let snackTimer;
-function toast(msg, warn = /hata|amadı|emedi|bulunamadı|gerekli/i.test(msg)) {
+function toast(msg, warn = /hata|amadı|emedi|bulunamadı|gerekli/i.test(msg), ms = 3000) {
   const s = $("#snack");
   s.innerHTML = (warn ? I.warn : I.ok) + `<span>${esc(msg)}</span>`;
   s.hidden = false;
   clearTimeout(snackTimer);
-  snackTimer = setTimeout(() => (s.hidden = true), 3000);
+  snackTimer = setTimeout(() => (s.hidden = true), ms);
 }
 function sheet(html) {
   const wrap = $("#sheet-wrap"), sh = $("#sheet");
@@ -776,6 +776,17 @@ const cevsenList = kind => (kind === KIND_CEVSEN_MINI ? CEVSEN_MINI : CEVSEN);
 const totalParts = kind => (kind === KIND_CEVSEN ? CEVSEN.length : kind === KIND_CEVSEN_MINI ? CEVSEN_MINI.length : kind === KIND_QURAN_PART ? QURAN_PARTS : kind === KIND_CUMA ? CUMA_SURAS.length : CUZ);
 const TR_DATE = ms => new Date(ms).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
 
+/** Eklenen n okumayı turlara böler: sayacın count..count+n aralığı hedef büyüklüğünde dilimlere
+ *  ayrılır, her dilim kendi turuna yazılır (Android'deki roundSplit ile aynı). */
+function roundSplit(count, target, round, n) {
+  if (!(target > 0) || !(n > 0)) return [[round, n]];
+  const start = Math.max(0, count), end = start + n, out = [];
+  for (let k = Math.floor(start / target); k * target < end; k++) {
+    const part = Math.min(end, (k + 1) * target) - Math.max(start, k * target);
+    if (part > 0) out.push([round + k, part]);
+  }
+  return out;
+}
 /** parts düğümü → {i: {uid, name, read, at}} */
 function toParts(raw) {
   const parts = {};
@@ -1433,14 +1444,16 @@ function counterPage(gid, id) {
   function confirmClearRounds() {
     if (!(d.rounds > 0)) return toast("Temizlenecek tamamlanmış tur yok");
     confirmSheet({ title: "Tamamlanan turlar temizlensin mi?", danger: true, ok: "Temizle",
-      msg: `${d.rounds} tamamlanmış tur ve bu duanın Geçmiş kayıtları herkes için silinir; haftalık rapordan da düşer. Devam eden tur (${fmt(d.count)} / ${fmt(d.target)}) ve kişilerin toplam okumaları olduğu gibi kalır. Bu işlem geri alınamaz.`,
+      msg: `${d.rounds} tamamlanmış tur ve bu duanın Geçmiş kayıtları herkes için silinir; haftalık rapordan da düşer. Devam eden tur (${fmt(d.count)} / ${fmt(d.target)}) kalır; Okuyanlar listesinde sadece bu tura okuyanlar görünür, önceki turlardaki okumaları silinir. Bu işlem geri alınamaz.`,
       onOk: async () => {
         try {
           const b = `g/${gid}`, rc = (await get(ref(db, `${b}/rc/${id}`))).val() || {};
-          const cur = rc[d.rounds], next = rc[d.rounds + 1], keep = {};
-          if (cur) keep[0] = cur;
-          if (next) keep[1] = next;
-          await update(ref(db), { [`${b}/duas/${id}/rounds`]: 0, [`${b}/history/${id}`]: null, [`${b}/rc/${id}`]: Object.keys(keep).length ? keep : null });
+          // devam eden turun ve ileriki turlara yazılmış listeler yeni numaralarına taşınır (k -> k - rounds)
+          const cur = rc[d.rounds], keep = {};
+          for (const [k, v] of Object.entries(rc)) if (+k >= d.rounds && v) keep[+k - d.rounds] = v;
+          // Okuyanlar listesi (contrib): önceki turların toplamları silinir, sadece devam eden turun okumaları kalır
+          await update(ref(db), { [`${b}/duas/${id}/rounds`]: 0, [`${b}/history/${id}`]: null, [`${b}/rc/${id}`]: Object.keys(keep).length ? keep : null,
+            [`${b}/contrib/${id}`]: cur || null });
           toast("Tamamlanan turlar temizlendi");
         } catch (e) { toast("Temizlenemedi: " + e.message, true); }
       } });
@@ -1459,15 +1472,20 @@ function counterPage(gid, id) {
       [`${b}/contrib/${id}/${uid}/count`]: increment(n), [`${b}/contrib/${id}/${uid}/name`]: nm,
       [`${b}/stats/${id}/${dayKey()}`]: increment(n),
     };
-    // hedefe kadar olan kısım bu tura, hedefi aşan kısım bir sonraki tura (yeni tura aktarılınca kaybolmasın)
-    const here = d.target > 0 ? Math.min(n, Math.max(0, d.target - d.count)) : n;
-    for (const [r, k] of [[d.rounds, here], [d.rounds + 1, n - here]]) if (k > 0) {
+    // okumalar tur tur bölünür: hedefi birkaç kat aşan toplu eklemede her tura kendi payı yazılır
+    // update() yerel dinleyiciyi hemen tetikleyip d'yi değiştirebilir: bölmeyi ve turu önceden al
+    const parts = roundSplit(d.count, d.target, d.rounds, n), round0 = d.rounds;
+    for (const [r, k] of parts) {
       m[`${b}/rc/${id}/${r}/${uid}/count`] = increment(k); m[`${b}/rc/${id}/${r}/${uid}/name`] = nm;
     }
     update(ref(db), m);
     sessionAdded += n;
     store.setSession(gid, id, store.session(gid, id) + n); drawSession();
-    if (n > 1) toast(`${fmt(n)} okuma eklendi. Allah kabul etsin.`);
+    if (n > 1 && parts.some(p => p[0] > round0)) {
+      // hedef aşıldı: okuyana 6 sn kalan bir bildirimle nereye yazıldığını söyle
+      const here = parts[0][0] === round0 ? parts[0][1] : 0, later = parts.filter(p => p[0] > round0).length;
+      toast(`${fmt(n)} okuma eklendi, hedef aşıldı. ${here ? `${fmt(here)} okuma bu tura, kalan ${fmt(n - here)} okuma` : "Okumalar"} sonraki ${later} tura yazıldı; yeni tura geçildikçe listede görünür.`, true, 6000);
+    } else if (n > 1) toast(`${fmt(n)} okuma eklendi. Allah kabul etsin.`);
     navigator.vibrate?.(30);
   }
   function undo() {
@@ -1476,8 +1494,8 @@ function counterPage(gid, id) {
     if (sessionAdded > 0) { m[`${b}/stats/${id}/${dayKey()}`] = increment(-1); sessionAdded--; }
     const cur = `${b}/rc/${id}/${d.rounds}/${uid}/count`;
     if (d.target > 0 && d.count > d.target) {
-      // sayaç hedefin üstünde: son okuma bir sonraki tura yazılmıştı, oradan düş
-      const nxt = `${b}/rc/${id}/${d.rounds + 1}/${uid}/count`;
+      // sayaç hedefin üstünde: son okuma ileriki bir turun listesine yazılmıştı (roundSplit), oradan düş
+      const nxt = `${b}/rc/${id}/${d.rounds + Math.floor((d.count - 1) / d.target)}/${uid}/count`;
       get(ref(db, nxt)).then(s => { if ((s.val() || 0) > 0) m[nxt] = increment(-1); else if (roundMine > 0) m[cur] = increment(-1); })
         .catch(() => {}).finally(() => update(ref(db), m));
     } else {
