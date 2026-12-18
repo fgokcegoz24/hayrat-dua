@@ -476,17 +476,42 @@ function duasPage(gid) {
         e.preventDefault();
         const card = hd.closest(".dua-row"), before = card.previousElementSibling;
         dragging = true; card.classList.add("dragging");
+        let startY = e.clientY;
+        const sy0 = window.scrollY;
+        // kart parmağı izler; komşu kartlar yer değiştirirken kayarak yerine gider (Android'deki gibi)
+        const slide = el => {
+          const r0 = el.getBoundingClientRect().top;
+          return () => {
+            const d = r0 - el.getBoundingClientRect().top;
+            if (d) el.animate([{ transform: `translateY(${d}px)` }, { transform: "none" }], { duration: 180, easing: "ease-out" });
+          };
+        };
         // olaylar pencereden dinlenir: kart DOM'da yer değiştirince tutamak pointer capture'ı kaybediyor
         const move = ev => {
-          const over = [...list.children].find(el => { if (el === card) return false; const r = el.getBoundingClientRect(); return ev.clientY > r.top && ev.clientY < r.bottom; });
-          if (!over) return;
-          const r = over.getBoundingClientRect();
-          list.insertBefore(card, ev.clientY < r.top + r.height / 2 ? over : over.nextSibling);
+          const dy = ev.clientY - startY + (window.scrollY - sy0);   // sayfa kayarsa kart parmakta kalsın
+          card.style.transform = `translateY(${dy}px) scale(1.03)`;
+          const sib = dy > 0 ? card.nextElementSibling : card.previousElementSibling;
+          if (sib) {
+            const r = sib.getBoundingClientRect(), c = card.getBoundingClientRect();
+            const cross = dy > 0 ? c.bottom > r.top + r.height / 2 : c.top < r.bottom - r.height / 2;
+            if (cross) {
+              const done = slide(sib), top0 = card.offsetTop;
+              list.insertBefore(card, dy > 0 ? sib.nextSibling : sib);
+              startY += card.offsetTop - top0;   // kart yeni yerinde parmağın altında kalsın
+              card.style.transform = `translateY(${ev.clientY - startY + (window.scrollY - sy0)}px) scale(1.03)`;
+              done();
+            }
+          }
+          // kenara yaklaşınca sayfayı kaydır
+          if (ev.clientY < 90) window.scrollBy(0, -12); else if (ev.clientY > innerHeight - 90) window.scrollBy(0, 12);
         };
         const up = () => {
           window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
+          const dy = parseFloat((card.style.transform.match(/translateY\((-?[\d.]+)px/) || [])[1] || 0);
+          card.style.transform = "";
+          card.animate([{ transform: `translateY(${dy}px) scale(1.03)` }, { transform: "none" }], { duration: 160, easing: "ease-out" });
           card.classList.remove("dragging"); dragging = false;
-          if (card.previousElementSibling === before) return draw();   // yer değişmediyse kaydetme
+          if (card.previousElementSibling === before) return;   // yer değişmediyse kaydetme
           const m = {};
           [...list.children].forEach((el, i) => { const id = el.dataset.d || el.dataset.h; if (id) m[id] = i; });
           set(ref(db, `g/${gid}/order`), m).catch(err => { toast("Sıra kaydedilemedi: " + err.message, true); draw(); });

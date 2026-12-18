@@ -191,7 +191,9 @@ main { padding: 14px 14px calc(var(--safe-bottom) + 110px); max-width: 640px; ma
 .sortbar .primary { width: auto; margin: 0; padding: 0 18px; height: 40px; }
 .dua-row .drag { width: 44px; height: 44px; display: grid; place-items: center; touch-action: none; cursor: grab; flex: none; }
 .dua-row .drag svg { width: 22px; height: 22px; fill: var(--muted); }
-.dua-row.dragging { box-shadow: 0 8px 24px rgba(0,0,0,.14); transform: scale(1.02); position: relative; z-index: 2; }
+.dua-row.dragging { box-shadow: 0 14px 32px rgba(0,0,0,.20); position: relative; z-index: 5; opacity: .97; transition: box-shadow .15s; }
+.dua-row.dragging .drag { cursor: grabbing; }
+.dua-row.dragging .drag svg { fill: var(--primary); }
 .opt.compact { padding: 10px 14px; margin-top: 8px; }
 .opt.compact .badge.sm { width: 36px; height: 36px; }
 .opt.mint { background: #EFF8F2; border-color: #D3EBDC; }
