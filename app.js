@@ -109,6 +109,17 @@ function toast(msg, warn = /hata|amadı|emedi|bulunamadı|gerekli/i.test(msg), m
   clearTimeout(snackTimer);
   snackTimer = setTimeout(() => (s.hidden = true), ms);
 }
+/** Ekranın ortasında küçük, belirgin bildirim penceresi; ms sonra (ya da dokununca) kapanır. */
+function popup(emoji, title, msg, ms = 6000) {
+  document.querySelector(".popup-wrap")?.remove();
+  const w = document.createElement("div");
+  w.className = "popup-wrap";
+  w.innerHTML = `<div class="popup"><div class="pe">${esc(emoji)}</div><b>${esc(title)}</b><p>${esc(msg)}</p></div>`;
+  const close = () => { w.classList.add("out"); setTimeout(() => w.remove(), 250); };
+  w.onclick = close;
+  document.body.appendChild(w);
+  setTimeout(close, ms);
+}
 function sheet(html) {
   const wrap = $("#sheet-wrap"), sh = $("#sheet");
   sh.innerHTML = `<div class="handle"></div>${html}`;
@@ -1363,7 +1374,7 @@ function counterPage(gid, id) {
     gAdmins = new Set(Object.keys(s.child("admins").val() || {}));
     const b = $("#cm"); if (b) b.hidden = !(amAdmin() || (d && d.createdBy === uid));
   });
-  let d = null, all = [], round = [], mine = 0, roundMine = 0, showRound = true, roundUnsub = null, listenedRound = -1, img = null, lastCount = null;
+  let d = null, all = [], round = [], mine = 0, roundMine = 0, showRound = true, roundUnsub = null, listenedRound = -1, img = null, lastCount = null, lastRounds = null;
   let sessionAdded = 0;
   const R = 63, C = 2 * Math.PI * R;
   view.innerHTML = `<div class="counter-wrap">
@@ -1401,8 +1412,9 @@ function counterPage(gid, id) {
   $("#tg").onclick = () => { store.setShow(gid, id, !store.show(gid, id, d.showText)); drawText(); };
   $("#fm").onclick = () => { store.font = Math.max(14, store.font - 2); drawText(); };
   $("#fp").onclick = () => { store.font = Math.min(40, store.font + 2); drawText(); };
-  $("#nr").onclick = () => confirmSheet({ title: "Yeni tura başlansın mı?",
-    msg: `Sayaç ${fmt(d.target)} azaltılacak ve tamamlanan tur sayısı 1 artacak. Hedefin üstündeki okumalar yeni tura aktarılır.`, ok: "Başlat", onOk: newRound });
+  $("#nr").onclick = () => { const k = d.target > 0 ? Math.floor(d.count / d.target) : 0; confirmSheet({ title: "Yeni tura başlansın mı?",
+    msg: k > 1 ? `Sayaçta ${k} turluk okuma var: ${k} tur birden tamamlanır, kalan ${fmt(d.count - k * d.target)} okumayla yeni tur başlar.`
+      : `Sayaç ${fmt(d.target)} azaltılacak ve tamamlanan tur sayısı 1 artacak. Hedefin üstündeki okumalar yeni tura aktarılır.`, ok: "Başlat", onOk: newRound }); };
   $("#cm").onclick = () => {
     const items = [];
     if (amAdmin() || d.createdBy === uid) items.push({ icon: I.edit, title: "Duayı düzenle", desc: "Ad, hedef, niyet, son tarih, metin ve görsel", run: () => duaForm(gid, d) });
@@ -1478,14 +1490,11 @@ function counterPage(gid, id) {
     for (const [r, k] of parts) {
       m[`${b}/rc/${id}/${r}/${uid}/count`] = increment(k); m[`${b}/rc/${id}/${r}/${uid}/name`] = nm;
     }
-    update(ref(db), m);
+    const crosses = parts.some(p => p[0] > round0) || (d.target > 0 && d.count + n >= d.target);
+    update(ref(db), m).then(() => { if (crosses) newRound(); });
     sessionAdded += n;
     store.setSession(gid, id, store.session(gid, id) + n); drawSession();
-    if (n > 1 && parts.some(p => p[0] > round0)) {
-      // hedef aşıldı: okuyana 6 sn kalan bir bildirimle nereye yazıldığını söyle
-      const here = parts[0][0] === round0 ? parts[0][1] : 0, later = parts.filter(p => p[0] > round0).length;
-      toast(`${fmt(n)} okuma eklendi, hedef aşıldı. ${here ? `${fmt(here)} okuma bu tura, kalan ${fmt(n - here)} okuma` : "Okumalar"} sonraki ${later} tura yazıldı; yeni tura geçildikçe listede görünür.`, true, 6000);
-    } else if (n > 1) toast(`${fmt(n)} okuma eklendi. Allah kabul etsin.`);
+    if (n > 1 && !crosses) toast(`${fmt(n)} okuma eklendi. Allah kabul etsin.`);
     navigator.vibrate?.(30);
   }
   function undo() {
@@ -1520,13 +1529,17 @@ function counterPage(gid, id) {
     setTimeout(() => inp.focus(), 250);
   }
   async function newRound() {
+    // hedefi birkaç kat aşan sayaçta tamamlanan turların hepsi birden kapanır, kalan yeni tura geçer
+    let done = 0;
     const r = await runTransaction(ref(db, `g/${gid}/duas/${id}`), v => {
       if (!v || !v.target || (v.count || 0) < v.target) return undefined;
-      v.count -= v.target; v.rounds = (v.rounds || 0) + 1; return v;
+      done = Math.floor(v.count / v.target);
+      v.count -= done * v.target; v.rounds = (v.rounds || 0) + done; return v;
     }).catch(e => toast("Hata: " + e.message, true));
     if (r?.committed) {
       const v = r.snapshot.val();
-      push(ref(db, `g/${gid}/history/${id}`), { round: v.rounds, target: v.target, completedAt: serverTimestamp(), by: store.name });
+      for (let k = v.rounds - done + 1; k <= v.rounds; k++)
+        push(ref(db, `g/${gid}/history/${id}`), { round: k, target: v.target, completedAt: serverTimestamp(), by: store.name });
     }
   }
 
@@ -1572,16 +1585,23 @@ function counterPage(gid, id) {
 
   listen(`g/${gid}/duas/${id}`, s => {
     if (!s || !s.exists()) { toast("Bu dua silinmiş", true); go(`#/g/${gid}`); return; }
-    const prev = lastCount;
-    d = toDua(s); lastCount = d.count;
+    const prevRounds = lastRounds;
+    d = toDua(s); lastCount = d.count; lastRounds = d.rounds;
     drawHead(); drawText(); drawList();
     if (d.rounds !== listenedRound) {
       listenedRound = d.rounds; roundUnsub?.();
       roundUnsub = onValue(ref(db, `g/${gid}/rc/${id}/${d.rounds}`), rs => { round = rows(rs); roundMine = rs.child(uid).child("count").val() || 0; drawList(); });
     }
     $("#cm").hidden = !(amAdmin() || d.createdBy === uid);
-    if (prev !== null && prev < d.target && d.count >= d.target)
-      confirmSheet({ title: "Hedefe ulaşıldı", msg: `"${d.name}" ${fmt(d.target)} kere okundu. Allah kabul etsin.`, ok: "Yeni tura başla", cancel: "Kapat", emoji: "🤲", onOk: newRound });
+    // Hedefe ulaşıldıysa turlar kendiliğinden kapanır (eski sürümden gelen okumalar için de)
+    if (d.target > 0 && d.count >= d.target) newRound();
+    // Tur(lar) kapandıysa bu duayı açık tutan herkese ortada kısa bir pencere
+    if (prevRounds !== null && d.rounds > prevRounds) {
+      const done = d.rounds - prevRounds;
+      navigator.vibrate?.(300);
+      popup("🤲", done > 1 ? `${done} tur tamamlandı` : `${d.rounds}. tur tamamlandı`,
+        `"${d.name}" ${fmt(done * d.target)} kere okundu. Allah kabul etsin.\n${d.rounds + 1}. tur ${fmt(d.count)} okumayla başladı.`);
+    }
   });
   subs.push(() => roundUnsub?.());
   listen(`g/${gid}/img/${id}`, s => { const v = s?.val(); img = v ? "data:image/jpeg;base64," + v : null; if (d) drawText(); });

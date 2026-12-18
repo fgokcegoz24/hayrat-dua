@@ -240,6 +240,14 @@ textarea.field { resize: vertical; font-family: inherit; font-size: 16px; line-h
   box-shadow: 0 8px 24px -8px rgba(0,0,0,.5); animation: up .2s; pointer-events: none;
 }
 #snack svg { width: 22px; height: 22px; flex: none; }
+.popup-wrap { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.22); animation: pfade .2s ease; }
+.popup-wrap.out { opacity: 0; transition: opacity .25s; }
+.popup { width: min(78vw, 340px); background: #fff; border: 2px solid #2E7D5B; border-radius: 22px; padding: 20px 24px; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,.25); animation: ppop .25s ease; }
+.popup .pe { font-size: 40px; line-height: 1.1; }
+.popup b { display: block; font-size: 19px; color: #1F5E43; margin-top: 6px; }
+.popup p { margin: 6px 0 0; font-size: 15px; color: #37474F; white-space: pre-line; }
+@keyframes pfade { from { opacity: 0; } }
+@keyframes ppop { from { transform: scale(.85); opacity: 0; } }
 
 @keyframes up { from { transform: translateY(30px); opacity: 0; } }
 @keyframes fade { from { opacity: 0; } }
