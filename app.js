@@ -474,24 +474,24 @@ function duasPage(gid) {
     list.querySelectorAll(".drag").forEach(hd => {
       hd.onpointerdown = e => {
         e.preventDefault();
-        const card = hd.closest(".dua-row");
-        dragging = true; card.classList.add("dragging"); hd.setPointerCapture(e.pointerId);
-        const before = card.previousElementSibling;
-        hd.onpointermove = ev => {
-          const over = [...list.children].find(el => el !== card && (() => { const r = el.getBoundingClientRect(); return ev.clientY > r.top && ev.clientY < r.bottom; })());
+        const card = hd.closest(".dua-row"), before = card.previousElementSibling;
+        dragging = true; card.classList.add("dragging");
+        // olaylar pencereden dinlenir: kart DOM'da yer değiştirince tutamak pointer capture'ı kaybediyor
+        const move = ev => {
+          const over = [...list.children].find(el => { if (el === card) return false; const r = el.getBoundingClientRect(); return ev.clientY > r.top && ev.clientY < r.bottom; });
           if (!over) return;
           const r = over.getBoundingClientRect();
           list.insertBefore(card, ev.clientY < r.top + r.height / 2 ? over : over.nextSibling);
         };
-        hd.onpointerup = hd.onpointercancel = () => {
-          hd.onpointermove = hd.onpointerup = hd.onpointercancel = null;
+        const up = () => {
+          window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
           card.classList.remove("dragging"); dragging = false;
-          if (card.previousElementSibling === before) return;   // yer değişmediyse kaydetme
+          if (card.previousElementSibling === before) return draw();   // yer değişmediyse kaydetme
           const m = {};
           [...list.children].forEach((el, i) => { const id = el.dataset.d || el.dataset.h; if (id) m[id] = i; });
-          if (JSON.stringify(m) !== JSON.stringify(Object.fromEntries(Object.keys(m).map(k => [k, order[k]]))))
-            set(ref(db, `g/${gid}/order`), m).catch(err => toast("Sıra kaydedilemedi: " + err.message, true));
+          set(ref(db, `g/${gid}/order`), m).catch(err => { toast("Sıra kaydedilemedi: " + err.message, true); draw(); });
         };
+        window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
       };
     });
   }
@@ -1234,7 +1234,7 @@ function hatimPage(gid, hid) {
     confirmSheet({ title: `${n}. hatim açılsın mı?`, ok: "Hatmi aç",
       msg: "Önceki hatimdeki bütün cüzler alındı. Yeni hatim açılınca üyeler oradan cüz alabilir; önceki hatimde okumalar devam eder.",
       onOk: () => set(ref(db, `g/${gid}/hatim/${hid}/next/${n}/at`), serverTimestamp())
-        .then(() => { viewRound = n; toast(`${n}. hatim açıldı`); }).catch(e => toast("Açılamadı: " + e.message, true)) });
+        .then(() => { showRound(n, 1); toast(`${n}. hatim açıldı`); }).catch(e => toast("Açılamadı: " + e.message, true)) });
   }
   /** Eski sürümün geride bıraktığı sıradaki hatim düğümünü "parts"a taşır. */
   function tidyNext() {
@@ -1268,13 +1268,14 @@ function hatimPage(gid, hid) {
     bar.querySelector(".rmid").onclick = () => { if (h.round !== f.round) showRound(f.round, h.round > f.round ? -1 : 1); };
   }
   // dokunmatik kaydırma: sola sürükle = sonraki (yeni) hatim, sağa sürükle = önceki hatim
+  // (atama ile: her hatim sayfası öncekinin dinleyicisinin yerine geçer; başka sayfada çalışmaz)
   let tx = 0, ty = 0;
-  view.addEventListener("touchstart", e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
-  view.addEventListener("touchend", e => {
-    if (!full?.isQuranKind) return;
+  view.ontouchstart = e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; };
+  view.ontouchend = e => {
+    if (!full?.isQuranKind || !$("#hrbar")) return;
     const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
     if (Math.abs(dx) > 80 && Math.abs(dx) > 2 * Math.abs(dy)) stepRound(dx < 0 ? 1 : -1);
-  }, { passive: true });
+  };
   function resetParts() {
     confirmSheet({ title: "Dağılım sıfırlansın mı?", danger: true, ok: "Sıfırla",
       msg: `Bu hatimdeki bütün ${h.isCuma ? "alınan adetler" : h.isList ? "parçalar" : "cüzler"} boşa çıkar (okunanlar dahil). Tamamlanan hatim sayısı değişmez.`,
